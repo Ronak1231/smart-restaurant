@@ -1,0 +1,60 @@
+Here's the full step-by-step, from creating the Neon database to a live Vercel URL.
+
+## Part 1 — Create the Neon database
+
+1. Go to **[neon.tech](https://neon.tech)** → Sign up (free, no card needed) → **Create a project**. Name it e.g. `smart-restaurant`, pick a region close to you.
+2. On the project dashboard, find the **Connection string**. Make sure the dropdown is set to include the **pooled connection** (label usually says "Pooled connection"). It looks like:
+   ```
+   postgresql://neondb_owner:AbC123xyz@ep-cool-forest-a1b2c3d4-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+   ```
+3. Copy that whole string — you'll paste it as `DATABASE_URL` in step 2 (Render) below. Nothing to do in Neon's UI beyond this; your backend creates all the tables automatically on first connect.
+
+## Part 2 — Wire it into the code (already done, just needs the value)
+
+The code is already Neon-ready (`backend/database.py` handles the URL scheme fix and reconnect-on-wake). You only need to set the env var:
+
+```bash
+cd smart_restaurant
+cp .env.example .env
+```
+Open `.env` and set:
+```
+DATABASE_URL=postgresql://neondb_owner:AbC123xyz@ep-cool-forest-a1b2c3d4-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+JWT_SECRET_KEY=<paste a long random string here>
+ADMIN_PASSWORD=<something better than admin123>
+```
+
+Test it actually connects before deploying anything:
+```bash
+pip install -r requirements.txt
+uvicorn backend.main:app --reload --port 8000
+```
+Check the terminal for `Created admin user 'admin'` and `Inserted 12 sample menu items` — that confirms it just wrote those rows into your **Neon** database, not SQLite. You can also open Neon's dashboard → **Tables** to see them appear.
+
+## Part 3 — Put the backend somewhere Vercel can reach
+
+Vercel hosts the **frontend** (static Next.js) — it doesn't run your FastAPI/uvicorn process. So the backend needs its own free host first:
+
+1. Push this project to a GitHub repo.
+2. **[render.com](https://render.com)** → New → **Web Service** → connect your repo.
+3. Settings:
+   - Root directory: repo root
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+4. Environment variables (Render → Environment tab): paste the same `DATABASE_URL`, `JWT_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` from your `.env`.
+5. Deploy. Copy the URL Render gives you, e.g. `https://smart-restaurant-api.onrender.com` — test it by opening `https://smart-restaurant-api.onrender.com/docs` in a browser.
+
+## Part 4 — Deploy the frontend to Vercel
+
+1. In `frontend-next/`, you don't need to build locally — Vercel builds it. Just note the backend URL from step 3.
+2. **[vercel.com](https://vercel.com)** → New Project → import the same GitHub repo.
+3. When it asks for **Root Directory**, set it to `frontend-next`.
+4. Before deploying, add an **Environment Variable**:
+   - Key: `NEXT_PUBLIC_API_BASE_URL`
+   - Value: `https://smart-restaurant-api.onrender.com` (your Render URL, no trailing slash)
+5. Click **Deploy**. Framework preset (Next.js) and build command are auto-detected.
+6. You get a live URL like `your-app.vercel.app`. Every `git push` after this redeploys automatically.
+
+## Part 5 — Lock down CORS (do this once both are live)
+
+Right now the backend allows all origins (`allow_origins=["*"]`) — fine for testing, worth tightening. Want me to make that edit now (swap it to your actual Vercel domain) and repackage the zip?

@@ -105,6 +105,16 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class AdminMe(BaseModel):
+    username: str
+
+
+class AdminUpdateCredentials(BaseModel):
+    current_password: str
+    new_username: Optional[str] = None
+    new_password: Optional[str] = None
+
+
 # ---------- Analytics ----------
 class DashboardStats(BaseModel):
     today_sales: float

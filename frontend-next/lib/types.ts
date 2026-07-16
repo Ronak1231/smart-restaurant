@@ -60,3 +60,47 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   delivered: "Delivered",
   rejected: "Rejected",
 };
+
+// ---------- Admin ----------
+export interface AdminMe {
+  username: string;
+}
+
+export interface DashboardStats {
+  today_sales: number;
+  total_orders_today: number;
+  pending_orders: number;
+  cancelled_orders: number;
+  most_ordered_food: string | null;
+}
+
+export interface FoodInput {
+  name: string;
+  category: string;
+  cuisine: string;
+  price: number;
+  veg: boolean;
+  spice_level: string;
+  meal_type: string;
+  protein: string;
+  description: string;
+  image_url: string;
+  in_stock: boolean;
+}
+
+export const KITCHEN_STATUSES = [
+  "pending",
+  "accepted",
+  "cooking",
+  "ready",
+  "delivered",
+] as const;
+
+export const NEXT_STATUS: Record<string, string | null> = {
+  pending: "accepted",
+  accepted: "cooking",
+  cooking: "ready",
+  ready: "delivered",
+  delivered: null,
+  rejected: null,
+};

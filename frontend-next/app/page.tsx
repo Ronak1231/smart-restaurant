@@ -25,8 +25,11 @@ export default function Home() {
         {tab === "cart" && <CartPanel onOrderPlaced={handleOrderPlaced} />}
         {tab === "track" && <OrderTracker initialOrderId={lastOrderId} />}
       </div>
-      <footer className="max-w-5xl mx-auto px-6 py-8 text-xs text-clay/70 border-t border-clay/10 mt-8">
-        Tandoor &amp; Table — order ahead, skip the line.
+      <footer className="max-w-5xl mx-auto px-6 py-8 text-xs text-clay/70 border-t border-clay/10 mt-8 flex items-center justify-between">
+        <span>Tandoor &amp; Table — order ahead, skip the line.</span>
+        <a href="/admin/login" className="hover:text-clay underline-offset-2 hover:underline">
+          Staff login
+        </a>
       </footer>
     </main>
   );

@@ -34,6 +34,17 @@ def update_food_stock(db: Session, food_id: int, in_stock: bool):
     return food
 
 
+def update_food(db: Session, food_id: int, food_in: schemas.FoodCreate):
+    db_food = get_food(db, food_id)
+    if not db_food:
+        return None
+    for key, value in food_in.model_dump().items():
+        setattr(db_food, key, value)
+    db.commit()
+    db.refresh(db_food)
+    return db_food
+
+
 def delete_food(db: Session, food_id: int):
     food = get_food(db, food_id)
     if food:
@@ -125,6 +136,18 @@ def order_to_out(order: models.Order, db: Session) -> schemas.OrderOut:
         created_time=order.created_time,
         items=items_out,
     )
+
+
+# ---------- Admin account ----------
+def update_admin_credentials(db: Session, admin: models.Admin, new_username: str = None, new_password: str = None):
+    from .auth import hash_password
+    if new_username:
+        admin.username = new_username
+    if new_password:
+        admin.hashed_password = hash_password(new_password)
+    db.commit()
+    db.refresh(admin)
+    return admin
 
 
 # ---------- Analytics ----------

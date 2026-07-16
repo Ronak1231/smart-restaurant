@@ -1,0 +1,94 @@
+import { API_BASE_URL, ApiError } from "./api";
+import { AdminMe, DashboardStats, Food, FoodInput, OrderOut } from "./types";
+
+const TOKEN_KEY = "tandoor_admin_token";
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body.detail || detail;
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(detail, res.status);
+  }
+
+  const text = await res.text();
+  return text ? (JSON.parse(text) as T) : (undefined as T);
+}
+
+export const adminApi = {
+  login: (username: string, password: string) =>
+    adminRequest<{ access_token: string; token_type: string }>("/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+
+  me: () => adminRequest<AdminMe>("/admin/me"),
+
+  updateAccount: (payload: { current_password: string; new_username?: string; new_password?: string }) =>
+    adminRequest<{ access_token: string; token_type: string }>("/admin/account", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  dashboard: () => adminRequest<DashboardStats>("/admin/dashboard"),
+
+  getOrders: (status?: string) =>
+    adminRequest<OrderOut[]>(`/admin/orders${status ? `?status=${status}` : ""}`),
+
+  updateOrderStatus: (orderId: number, status: string) =>
+    adminRequest<OrderOut>(`/admin/orders/${orderId}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    }),
+
+  getFullMenu: () => adminRequest<Food[]>("/admin/menu"),
+
+  addFood: (food: FoodInput) =>
+    adminRequest<Food>("/admin/menu", {
+      method: "POST",
+      body: JSON.stringify(food),
+    }),
+
+  updateFood: (foodId: number, food: FoodInput) =>
+    adminRequest<Food>(`/admin/menu/${foodId}`, {
+      method: "PUT",
+      body: JSON.stringify(food),
+    }),
+
+  toggleStock: (foodId: number, inStock: boolean) =>
+    adminRequest<Food>(`/admin/menu/${foodId}/stock?in_stock=${inStock}`, {
+      method: "PUT",
+    }),
+
+  deleteFood: (foodId: number) =>
+    adminRequest<{ deleted: boolean; food_id: number }>(`/admin/menu/${foodId}`, {
+      method: "DELETE",
+    }),
+};

@@ -1,9 +1,6 @@
-import os
-import sys
 from typing import List, Optional
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db
@@ -75,6 +72,37 @@ def admin_login(payload: schemas.AdminLogin, db: Session = Depends(get_db)):
     return schemas.Token(access_token=token)
 
 
+@app.get("/admin/me", response_model=schemas.AdminMe)
+def admin_me(
+    admin_username: str = Depends(auth.get_current_admin),
+):
+    return schemas.AdminMe(username=admin_username)
+
+
+@app.put("/admin/account", response_model=schemas.Token)
+def admin_update_account(
+    payload: schemas.AdminUpdateCredentials,
+    db: Session = Depends(get_db),
+    admin_username: str = Depends(auth.get_current_admin),
+):
+    admin = db.query(models.Admin).filter(models.Admin.username == admin_username).first()
+    if not admin or not auth.verify_password(payload.current_password, admin.hashed_password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    if not payload.new_username and not payload.new_password:
+        raise HTTPException(status_code=400, detail="Provide a new username or a new password")
+
+    if payload.new_username and payload.new_username != admin.username:
+        existing = db.query(models.Admin).filter(models.Admin.username == payload.new_username).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="That username is already taken")
+
+    updated = crud.update_admin_credentials(db, admin, payload.new_username, payload.new_password)
+    # username may have changed, so issue a fresh token bound to it
+    token = auth.create_access_token({"sub": updated.username})
+    return schemas.Token(access_token=token)
+
+
 # =========================================================
 # ADMIN ENDPOINTS (JWT protected)
 # =========================================================
@@ -130,6 +158,19 @@ def admin_get_full_menu(
     return crud.get_menu(db, only_in_stock=False)
 
 
+@app.put("/admin/menu/{food_id}", response_model=schemas.FoodOut)
+def admin_update_food(
+    food_id: int,
+    food: schemas.FoodCreate,
+    db: Session = Depends(get_db),
+    _admin: str = Depends(auth.get_current_admin),
+):
+    updated = crud.update_food(db, food_id, food)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Food not found")
+    return updated
+
+
 @app.put("/admin/menu/{food_id}/stock", response_model=schemas.FoodOut)
 def admin_toggle_stock(
     food_id: int,
@@ -153,27 +194,3 @@ def admin_delete_food(
     if not food:
         raise HTTPException(status_code=404, detail="Food not found")
     return {"deleted": True, "food_id": food_id}
-
-
-# =========================================================
-# STATIC FRONTEND (desktop / bundled mode)
-# =========================================================
-# If a built Next.js export (`frontend-next/out`) is sitting next to the
-# backend — which is what the PyInstaller build produces — serve it here.
-# This must be the LAST route added: FastAPI matches routes in registration
-# order, so /menu, /order, etc. above are always matched first, and only
-# unmatched paths fall through to these static files.
-
-def _frontend_dir() -> str:
-    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        # Running as a PyInstaller-built exe: files were unpacked here.
-        base = sys._MEIPASS  # type: ignore[attr-defined]
-    else:
-        # Running normally: project root is one level above backend/.
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base, "frontend-next", "out")
-
-
-_static_dir = _frontend_dir()
-if os.path.isdir(_static_dir):
-    app.mount("/", StaticFiles(directory=_static_dir, html=True), name="frontend")

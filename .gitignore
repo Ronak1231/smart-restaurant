@@ -19,3 +19,11 @@ dist/
 
 # OS
 .DS_Store
+
+# Backup / local-only folders
+OLD/
+frontend-next.zip
+frontend-next/.env.local
+frontend-next/node_modules/
+frontend-next/.next/
+frontend-next/out/
