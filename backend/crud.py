@@ -1,0 +1,152 @@
+from datetime import datetime, timedelta
+from collections import Counter
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from . import models, schemas
+
+
+# ---------- Food ----------
+def get_menu(db: Session, only_in_stock: bool = True):
+    q = db.query(models.Food)
+    if only_in_stock:
+        q = q.filter(models.Food.in_stock == True)  # noqa: E712
+    return q.all()
+
+
+def get_food(db: Session, food_id: int):
+    return db.query(models.Food).filter(models.Food.id == food_id).first()
+
+
+def create_food(db: Session, food: schemas.FoodCreate):
+    db_food = models.Food(**food.model_dump())
+    db.add(db_food)
+    db.commit()
+    db.refresh(db_food)
+    return db_food
+
+
+def update_food_stock(db: Session, food_id: int, in_stock: bool):
+    food = get_food(db, food_id)
+    if food:
+        food.in_stock = in_stock
+        db.commit()
+        db.refresh(food)
+    return food
+
+
+def delete_food(db: Session, food_id: int):
+    food = get_food(db, food_id)
+    if food:
+        db.delete(food)
+        db.commit()
+    return food
+
+
+# ---------- Customer ----------
+def get_or_create_customer(db: Session, name: str, phone: str):
+    customer = db.query(models.Customer).filter(models.Customer.phone == phone).first()
+    if customer:
+        return customer
+    customer = models.Customer(name=name, phone=phone)
+    db.add(customer)
+    db.commit()
+    db.refresh(customer)
+    return customer
+
+
+# ---------- Orders ----------
+def create_order(db: Session, order_in: schemas.OrderCreate):
+    customer = get_or_create_customer(db, order_in.name, order_in.phone)
+
+    total = 0.0
+    order_items = []
+    for item in order_in.items:
+        food = get_food(db, item.food_id)
+        if not food or not food.in_stock:
+            continue
+        line_total = food.price * item.qty
+        total += line_total
+        order_items.append(models.OrderItem(
+            food_id=food.id,
+            qty=item.qty,
+            price=food.price,
+            special_instructions=item.special_instructions,
+        ))
+
+    db_order = models.Order(
+        customer_id=customer.id,
+        table_or_address=order_in.table_or_address,
+        status=models.OrderStatus.pending,
+        amount=total,
+        items=order_items,
+    )
+    db.add(db_order)
+    db.commit()
+    db.refresh(db_order)
+    return db_order
+
+
+def get_order(db: Session, order_id: int):
+    return db.query(models.Order).filter(models.Order.id == order_id).first()
+
+
+def get_all_orders(db: Session, status: str = None):
+    q = db.query(models.Order).order_by(models.Order.created_time.desc())
+    if status:
+        q = q.filter(models.Order.status == status)
+    return q.all()
+
+
+def update_order_status(db: Session, order_id: int, new_status: str):
+    order = get_order(db, order_id)
+    if order:
+        order.status = new_status
+        db.commit()
+        db.refresh(order)
+    return order
+
+
+def order_to_out(order: models.Order, db: Session) -> schemas.OrderOut:
+    items_out = []
+    for it in order.items:
+        food = it.food
+        items_out.append(schemas.OrderItemOut(
+            food_id=it.food_id,
+            food_name=food.name if food else None,
+            qty=it.qty,
+            price=it.price,
+            special_instructions=it.special_instructions,
+        ))
+    return schemas.OrderOut(
+        id=order.id,
+        status=order.status.value if hasattr(order.status, "value") else order.status,
+        amount=order.amount,
+        table_or_address=order.table_or_address,
+        created_time=order.created_time,
+        items=items_out,
+    )
+
+
+# ---------- Analytics ----------
+def get_dashboard_stats(db: Session) -> schemas.DashboardStats:
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    todays_orders = db.query(models.Order).filter(models.Order.created_time >= today_start).all()
+
+    total_sales = sum(o.amount for o in todays_orders if o.status != models.OrderStatus.rejected)
+    pending = len([o for o in todays_orders if o.status == models.OrderStatus.pending])
+    cancelled = len([o for o in todays_orders if o.status == models.OrderStatus.rejected])
+
+    food_counter = Counter()
+    for o in todays_orders:
+        for it in o.items:
+            if it.food:
+                food_counter[it.food.name] += it.qty
+    most_ordered = food_counter.most_common(1)[0][0] if food_counter else None
+
+    return schemas.DashboardStats(
+        today_sales=total_sales,
+        total_orders_today=len(todays_orders),
+        pending_orders=pending,
+        cancelled_orders=cancelled,
+        most_ordered_food=most_ordered,
+    )

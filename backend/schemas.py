@@ -1,0 +1,114 @@
+from typing import List, Optional
+from datetime import datetime
+from pydantic import BaseModel
+
+
+# ---------- Food ----------
+class FoodOut(BaseModel):
+    id: int
+    name: str
+    category: str
+    cuisine: str
+    price: float
+    veg: bool
+    spice_level: str
+    meal_type: str
+    protein: str
+    description: str
+    image_url: str
+    in_stock: bool
+
+    class Config:
+        from_attributes = True
+
+
+class FoodCreate(BaseModel):
+    name: str
+    category: str
+    cuisine: str
+    price: float
+    veg: bool = True
+    spice_level: str = "medium"
+    meal_type: str = "any"
+    protein: str = "none"
+    description: str = ""
+    image_url: str = ""
+    in_stock: bool = True
+
+
+# ---------- Order ----------
+class OrderItemIn(BaseModel):
+    food_id: int
+    qty: int = 1
+    special_instructions: str = ""
+
+
+class OrderCreate(BaseModel):
+    name: str
+    phone: str
+    table_or_address: str = ""
+    items: List[OrderItemIn]
+
+
+class OrderItemOut(BaseModel):
+    food_id: int
+    food_name: Optional[str] = None
+    qty: int
+    price: float
+    special_instructions: str
+
+    class Config:
+        from_attributes = True
+
+
+class OrderOut(BaseModel):
+    id: int
+    status: str
+    amount: float
+    table_or_address: str
+    created_time: datetime
+    items: List[OrderItemOut]
+
+    class Config:
+        from_attributes = True
+
+
+class OrderStatusUpdate(BaseModel):
+    status: str  # pending | accepted | cooking | ready | delivered | rejected
+
+
+# ---------- Recommendation ----------
+class RecommendRequest(BaseModel):
+    phone: str = ""
+    veg: Optional[bool] = None
+    cuisine: Optional[str] = None
+    spice_level: Optional[str] = None
+    meal_type: Optional[str] = None
+    budget: Optional[float] = None
+    protein: Optional[str] = None
+    allergies: Optional[str] = ""
+
+
+class RecommendResponse(BaseModel):
+    recommended: List[FoodOut]
+    estimated_cost: float
+
+
+# ---------- Auth ----------
+class AdminLogin(BaseModel):
+    username: str
+    password: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+# ---------- Analytics ----------
+class DashboardStats(BaseModel):
+    today_sales: float
+    total_orders_today: int
+    pending_orders: int
+    cancelled_orders: int
+    most_ordered_food: Optional[str] = None

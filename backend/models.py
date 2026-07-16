@@ -1,0 +1,84 @@
+import enum
+from datetime import datetime
+from sqlalchemy import (
+    Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text, Enum
+)
+from sqlalchemy.orm import relationship
+from .database import Base
+
+
+class OrderStatus(str, enum.Enum):
+    pending = "pending"
+    accepted = "accepted"
+    cooking = "cooking"
+    ready = "ready"
+    delivered = "delivered"
+    rejected = "rejected"
+
+
+class Admin(Base):
+    __tablename__ = "admins"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    phone = Column(String, index=True, nullable=False)
+    email = Column(String, nullable=True)
+
+    orders = relationship("Order", back_populates="customer")
+
+
+class Food(Base):
+    __tablename__ = "foods"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    category = Column(String, index=True)          # e.g. Starter, Main Course, Dessert
+    cuisine = Column(String, index=True)            # e.g. North Indian, Chinese
+    price = Column(Float, nullable=False)
+    veg = Column(Boolean, default=True)
+    spice_level = Column(String, default="medium")  # mild, medium, spicy
+    meal_type = Column(String, default="any")       # breakfast, lunch, dinner, any
+    protein = Column(String, default="none")        # paneer, chicken, none, etc.
+    description = Column(Text, default="")
+    image_url = Column(String, default="")
+    in_stock = Column(Boolean, default=True)
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"))
+    table_or_address = Column(String, default="")
+    status = Column(Enum(OrderStatus), default=OrderStatus.pending)
+    amount = Column(Float, default=0.0)
+    created_time = Column(DateTime, default=datetime.utcnow)
+
+    customer = relationship("Customer", back_populates="orders")
+    items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"))
+    food_id = Column(Integer, ForeignKey("foods.id"))
+    qty = Column(Integer, default=1)
+    price = Column(Float, nullable=False)
+    special_instructions = Column(String, default="")
+
+    order = relationship("Order", back_populates="items")
+    food = relationship("Food")
+
+
+class RecommendationHistory(Base):
+    __tablename__ = "recommendation_history"
+    id = Column(Integer, primary_key=True, index=True)
+    customer_phone = Column(String, index=True)
+    answers = Column(Text)             # JSON string of the quiz answers
+    recommended_food = Column(Text)    # JSON string of recommended food ids
+    created_time = Column(DateTime, default=datetime.utcnow)

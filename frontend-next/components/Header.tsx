@@ -1,0 +1,60 @@
+"use client";
+
+import { useCart } from "@/lib/cart-context";
+
+export type Tab = "menu" | "recommend" | "cart" | "track";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "menu", label: "Menu" },
+  { id: "recommend", label: "AI Pick" },
+  { id: "cart", label: "Cart" },
+  { id: "track", label: "Track Order" },
+];
+
+export default function Header({
+  active,
+  onChange,
+}: {
+  active: Tab;
+  onChange: (t: Tab) => void;
+}) {
+  const { count } = useCart();
+
+  return (
+    <header className="bg-ink text-paper">
+      <div className="max-w-5xl mx-auto px-6 pt-10 pb-6">
+        <p className="font-mono text-xs tracking-[0.2em] text-saffron uppercase">
+          Est. today, seats reserved for you
+        </p>
+        <h1 className="font-display text-5xl md:text-6xl mt-2">Tandoor &amp; Table</h1>
+        <p className="text-paper/70 mt-2 max-w-md">
+          Browse the menu, let the kitchen&apos;s AI pick your plate, and watch
+          your order move from wok to window.
+        </p>
+      </div>
+      <nav className="max-w-5xl mx-auto px-6 flex gap-1 border-t border-paper/10">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => onChange(t.id)}
+            className={`relative px-4 py-3 text-sm font-medium transition-colors ${
+              active === t.id
+                ? "text-saffron"
+                : "text-paper/60 hover:text-paper"
+            }`}
+          >
+            {t.label}
+            {t.id === "cart" && count > 0 && (
+              <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-chili text-paper text-[10px] w-4 h-4 align-middle">
+                {count}
+              </span>
+            )}
+            {active === t.id && (
+              <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-saffron" />
+            )}
+          </button>
+        ))}
+      </nav>
+    </header>
+  );
+}

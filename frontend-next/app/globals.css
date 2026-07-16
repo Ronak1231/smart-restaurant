@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #fff9f0;
+  color: #1b2e28;
+}
+
+.veg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #5c7a5c;
+  border-radius: 2px;
+  position: relative;
+}
+.veg-dot::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: #5c7a5c;
+  border-radius: 50%;
+}
+.nonveg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #c0392b;
+  border-radius: 2px;
+  position: relative;
+}
+.nonveg-dot::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: #c0392b;
+  border-radius: 50%;
+}
+
+::selection {
+  background: #e8a33d;
+  color: #1b2e28;
+}
