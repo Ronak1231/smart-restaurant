@@ -9,7 +9,7 @@ function Guard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { status } = useAdminAuth();
-  const isLoginPage = pathname === "/admin/login";
+  const isLoginPage = pathname.replace(/\/$/, "") === "/admin/login";
 
   useEffect(() => {
     if (!isLoginPage && status === "guest") {
