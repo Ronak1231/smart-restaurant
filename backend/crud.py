@@ -1,3 +1,4 @@
+import random
 from datetime import datetime, timedelta, date
 from collections import Counter
 from sqlalchemy.orm import Session
@@ -53,12 +54,30 @@ def delete_food(db: Session, food_id: int):
     return food
 
 
-# ---------- Customer ----------
-def get_or_create_customer(db: Session, name: str, phone: str):
-    customer = db.query(models.Customer).filter(models.Customer.phone == phone).first()
-    if customer:
-        return customer
-    customer = models.Customer(name=name, phone=phone)
+# ---------- Customer accounts ----------
+def get_customer_by_email(db: Session, email: str):
+    return db.query(models.Customer).filter(
+        func.lower(models.Customer.email) == email.strip().lower()
+    ).first()
+
+
+def get_customer_by_phone(db: Session, phone: str):
+    return db.query(models.Customer).filter(models.Customer.phone == phone).first()
+
+
+def get_customer(db: Session, customer_id: int):
+    return db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+
+
+def create_customer_account(db: Session, payload: schemas.CustomerRegister):
+    from .auth import hash_password
+    customer = models.Customer(
+        name=payload.name.strip(),
+        phone=payload.phone.strip(),
+        email=payload.email.strip().lower(),
+        address=payload.address.strip(),
+        hashed_password=hash_password(payload.password),
+    )
     db.add(customer)
     db.commit()
     db.refresh(customer)
@@ -66,9 +85,23 @@ def get_or_create_customer(db: Session, name: str, phone: str):
 
 
 # ---------- Orders ----------
-def create_order(db: Session, order_in: schemas.OrderCreate):
-    customer = get_or_create_customer(db, order_in.name, order_in.phone)
+def generate_tracking_id(db: Session) -> str:
+    """A random, customer-facing order code. Always at least 6 digits (i.e.
+    more than 5) and guaranteed unique across all orders by checking the DB
+    and retrying on the rare collision."""
+    for _ in range(50):
+        candidate = str(random.randint(100000, 999999))  # 6 digits
+        exists = db.query(models.Order).filter(models.Order.tracking_id == candidate).first()
+        if not exists:
+            return candidate
+    # Astronomically unlikely fallback: widen to 9 digits.
+    while True:
+        candidate = str(random.randint(100000000, 999999999))
+        if not db.query(models.Order).filter(models.Order.tracking_id == candidate).first():
+            return candidate
 
+
+def create_order(db: Session, order_in: schemas.OrderCreate, customer: models.Customer):
     total = 0.0
     order_items = []
     for item in order_in.items:
@@ -85,6 +118,7 @@ def create_order(db: Session, order_in: schemas.OrderCreate):
         ))
 
     db_order = models.Order(
+        tracking_id=generate_tracking_id(db),
         customer_id=customer.id,
         table_or_address=order_in.table_or_address,
         order_type=order_in.order_type if order_in.order_type in ("pickup", "delivery") else "pickup",
@@ -100,6 +134,19 @@ def create_order(db: Session, order_in: schemas.OrderCreate):
 
 def get_order(db: Session, order_id: int):
     return db.query(models.Order).filter(models.Order.id == order_id).first()
+
+
+def get_order_by_tracking_id(db: Session, tracking_id: str):
+    return db.query(models.Order).filter(models.Order.tracking_id == tracking_id).first()
+
+
+def get_orders_for_customer(db: Session, customer_id: int):
+    return (
+        db.query(models.Order)
+        .filter(models.Order.customer_id == customer_id)
+        .order_by(models.Order.created_time.desc())
+        .all()
+    )
 
 
 def get_all_orders(db: Session, status: str = None):
@@ -131,6 +178,7 @@ def order_to_out(order: models.Order, db: Session) -> schemas.OrderOut:
         ))
     return schemas.OrderOut(
         id=order.id,
+        tracking_id=order.tracking_id or "",
         status=order.status.value if hasattr(order.status, "value") else order.status,
         amount=order.amount,
         table_or_address=order.table_or_address,

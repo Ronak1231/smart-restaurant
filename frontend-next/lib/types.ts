@@ -29,6 +29,7 @@ export interface OrderItemOut {
 
 export interface OrderOut {
   id: number;
+  tracking_id: string;
   status: string;
   amount: number;
   table_or_address: string;
@@ -37,6 +38,23 @@ export interface OrderOut {
   items: OrderItemOut[];
   customer_name: string;
   customer_phone: string;
+}
+
+// ---------- Customer account ----------
+export interface CustomerOut {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+}
+
+export interface CustomerRegisterInput {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  password: string;
 }
 
 export const ORDER_TYPE_LABEL: Record<string, string> = {

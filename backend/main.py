@@ -48,18 +48,76 @@ def recommend(prefs: schemas.RecommendRequest, db: Session = Depends(get_db)):
     return schemas.RecommendResponse(recommended=picks, estimated_cost=cost)
 
 
+@app.post("/customer/register", response_model=schemas.Token)
+def customer_register(payload: schemas.CustomerRegister, db: Session = Depends(get_db)):
+    if not payload.name.strip() or not payload.phone.strip() or not payload.email.strip():
+        raise HTTPException(status_code=400, detail="Name, phone and email are required")
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password should be at least 6 characters")
+    if crud.get_customer_by_email(db, payload.email):
+        raise HTTPException(status_code=400, detail="An account with that email already exists")
+    if crud.get_customer_by_phone(db, payload.phone):
+        raise HTTPException(status_code=400, detail="An account with that phone number already exists")
+    customer = crud.create_customer_account(db, payload)
+    token = auth.create_customer_token(customer.id)
+    return schemas.Token(access_token=token)
+
+
+@app.post("/customer/login", response_model=schemas.Token)
+def customer_login(payload: schemas.CustomerLogin, db: Session = Depends(get_db)):
+    customer = crud.get_customer_by_email(db, payload.email)
+    if not customer or not auth.verify_password(payload.password, customer.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    token = auth.create_customer_token(customer.id)
+    return schemas.Token(access_token=token)
+
+
+@app.get("/customer/me", response_model=schemas.CustomerOut)
+def customer_me(
+    db: Session = Depends(get_db),
+    current: auth.CurrentCustomer = Depends(auth.get_current_customer),
+):
+    customer = crud.get_customer(db, current.customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return customer
+
+
+@app.get("/customer/orders", response_model=List[schemas.OrderOut])
+def customer_orders(
+    db: Session = Depends(get_db),
+    current: auth.CurrentCustomer = Depends(auth.get_current_customer),
+):
+    # Only ever this customer's own orders — never another customer's.
+    orders = crud.get_orders_for_customer(db, current.customer_id)
+    return [crud.order_to_out(o, db) for o in orders]
+
+
 @app.post("/order", response_model=schemas.OrderOut)
-def place_order(order_in: schemas.OrderCreate, db: Session = Depends(get_db)):
+def place_order(
+    order_in: schemas.OrderCreate,
+    db: Session = Depends(get_db),
+    current: auth.CurrentCustomer = Depends(auth.get_current_customer),
+):
     if not order_in.items:
         raise HTTPException(status_code=400, detail="Cart is empty")
-    order = crud.create_order(db, order_in)
+    customer = crud.get_customer(db, current.customer_id)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Please log in to continue")
+    order = crud.create_order(db, order_in, customer)
     return crud.order_to_out(order, db)
 
 
-@app.get("/order/{order_id}", response_model=schemas.OrderOut)
-def track_order(order_id: int, db: Session = Depends(get_db)):
-    order = crud.get_order(db, order_id)
-    if not order:
+@app.get("/order/{tracking_id}", response_model=schemas.OrderOut)
+def track_order(
+    tracking_id: str,
+    db: Session = Depends(get_db),
+    current: auth.CurrentCustomer = Depends(auth.get_current_customer),
+):
+    order = crud.get_order_by_tracking_id(db, tracking_id)
+    # Scoped to the logged-in customer: a valid tracking id belonging to
+    # someone else still 404s, so customers can never see each other's orders.
+    if not order or order.customer_id != current.customer_id:
         raise HTTPException(status_code=404, detail="Order not found")
     return crud.order_to_out(order, db)
 

@@ -14,6 +14,7 @@ EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "120"))
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="admin/login")
+customer_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="customer/login", auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -66,3 +67,40 @@ def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
             detail="Admin access required",
         )
     return user
+
+
+# ---------- Customer auth ----------
+# Kept entirely separate from the admin/staff `users` table and JWTs above,
+# so a customer token can never be used to reach an /admin/* route (and vice
+# versa) — the "sub" claim namespaces differently (customer id vs username)
+# and `type` is checked explicitly below.
+
+class CurrentCustomer:
+    def __init__(self, customer_id: int):
+        self.customer_id = customer_id
+
+
+def create_customer_token(customer_id: int) -> str:
+    return create_access_token({"sub": str(customer_id), "type": "customer"})
+
+
+def get_current_customer(
+    token: str = Depends(customer_oauth2_scheme),
+) -> CurrentCustomer:
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Please log in to continue",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("type") != "customer":
+            raise credentials_exception
+        customer_id = payload.get("sub")
+        if customer_id is None:
+            raise credentials_exception
+        return CurrentCustomer(customer_id=int(customer_id))
+    except JWTError:
+        raise credentials_exception

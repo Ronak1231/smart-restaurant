@@ -1,23 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart-context";
-import { api, ApiError } from "@/lib/api";
+import { customerApi, ApiError } from "@/lib/customer-api";
+import { useCustomerAuth } from "@/lib/customer-auth-context";
 import { Tab } from "./Header";
 
-export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: number, goTo: Tab) => void }) {
+export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (trackingId: string, goTo: Tab) => void }) {
   const { lines, setQty, removeItem, setInstructions, clear, total } = useCart();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const { customer, isLoggedIn } = useCustomerAuth();
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
   const [tableOrAddress, setTableOrAddress] = useState("");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Prefill the delivery address from the account once we know who's logged in.
+  useEffect(() => {
+    if (customer?.address && !tableOrAddress) {
+      setTableOrAddress(customer.address);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer]);
+
   const checkout = async () => {
     setError(null);
-    if (!name.trim() || !phone.trim()) {
-      setError("Name and phone are required.");
+    if (!isLoggedIn) {
+      setError("Please log in to place an order.");
       return;
     }
     if (orderType === "delivery" && !tableOrAddress.trim()) {
@@ -26,9 +34,7 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
     }
     setPlacing(true);
     try {
-      const order = await api.placeOrder({
-        name,
-        phone,
+      const order = await customerApi.placeOrder({
         table_or_address: tableOrAddress,
         order_type: orderType,
         items: lines.map((l) => ({
@@ -38,7 +44,7 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
         })),
       });
       clear();
-      onOrderPlaced(order.id, "track");
+      onOrderPlaced(order.tracking_id, "track");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not place the order.");
     } finally {
@@ -109,46 +115,52 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
           <span className="text-sm text-clay">Total</span>
           <span className="font-mono text-xl text-chili">₹{total.toFixed(0)}</span>
         </div>
-        <div className="space-y-2">
-          <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm">
-            {(["pickup", "delivery"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setOrderType(t)}
-                className={`flex-1 py-2 font-medium capitalize transition-colors ${
-                  orderType === t
-                    ? "bg-chili text-paper"
-                    : "bg-white/60 text-clay hover:text-ink"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+
+        {!isLoggedIn ? (
+          <div className="border border-saffron/40 bg-saffron/10 rounded-card p-3 text-sm">
+            <p className="font-medium">Log in to check out</p>
+            <p className="text-clay mt-1">
+              Head to the Account tab to log in or register — we&apos;ll bring you right back here.
+            </p>
           </div>
-          <input
-            placeholder="Your name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
-          />
-          <input
-            placeholder="Phone number"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
-          />
-          <input
-            placeholder={orderType === "delivery" ? "Delivery address" : "Table number (optional)"}
-            value={tableOrAddress}
-            onChange={(e) => setTableOrAddress(e.target.value)}
-            className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
-          />
-        </div>
+        ) : (
+          <>
+            {customer && (
+              <p className="text-xs text-clay mb-2">
+                Ordering as <span className="font-medium text-ink">{customer.name}</span> · {customer.phone}
+              </p>
+            )}
+            <div className="space-y-2">
+              <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm">
+                {(["pickup", "delivery"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setOrderType(t)}
+                    className={`flex-1 py-2 font-medium capitalize transition-colors ${
+                      orderType === t
+                        ? "bg-chili text-paper"
+                        : "bg-white/60 text-clay hover:text-ink"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <input
+                placeholder={orderType === "delivery" ? "Delivery address" : "Table number (optional)"}
+                value={tableOrAddress}
+                onChange={(e) => setTableOrAddress(e.target.value)}
+                className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
+              />
+            </div>
+          </>
+        )}
+
         {error && <p className="text-chili text-xs mt-2">{error}</p>}
         <button
           onClick={checkout}
-          disabled={placing}
+          disabled={placing || !isLoggedIn}
           className="mt-3 w-full py-2.5 rounded-card bg-chili text-paper font-medium hover:bg-chili/90 disabled:opacity-50"
         >
           {placing ? "Placing order…" : "Place order"}

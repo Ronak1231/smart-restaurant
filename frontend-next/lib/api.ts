@@ -1,6 +1,5 @@
 import {
   Food,
-  OrderOut,
   RecommendRequest,
   RecommendResponse,
 } from "./types";
@@ -51,20 +50,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(prefs),
     }),
-
-  placeOrder: (order: {
-    name: string;
-    phone: string;
-    table_or_address: string;
-    order_type: "pickup" | "delivery";
-    items: { food_id: number; qty: number; special_instructions: string }[];
-  }) =>
-    request<OrderOut>("/order", {
-      method: "POST",
-      body: JSON.stringify(order),
-    }),
-
-  trackOrder: (orderId: number) => request<OrderOut>(`/order/${orderId}`),
 };
 
 export { ApiError };

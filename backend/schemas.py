@@ -36,6 +36,31 @@ class FoodCreate(BaseModel):
     in_stock: bool = True
 
 
+# ---------- Customer account ----------
+class CustomerRegister(BaseModel):
+    name: str
+    phone: str
+    email: str
+    address: str = ""
+    password: str
+
+
+class CustomerLogin(BaseModel):
+    email: str
+    password: str
+
+
+class CustomerOut(BaseModel):
+    id: int
+    name: str
+    phone: str
+    email: str
+    address: str
+
+    class Config:
+        from_attributes = True
+
+
 # ---------- Order ----------
 class OrderItemIn(BaseModel):
     food_id: int
@@ -44,8 +69,6 @@ class OrderItemIn(BaseModel):
 
 
 class OrderCreate(BaseModel):
-    name: str
-    phone: str
     table_or_address: str = ""
     order_type: str = "pickup"  # "pickup" | "delivery"
     items: List[OrderItemIn]
@@ -64,6 +87,7 @@ class OrderItemOut(BaseModel):
 
 class OrderOut(BaseModel):
     id: int
+    tracking_id: str = ""
     status: str
     amount: float
     table_or_address: str

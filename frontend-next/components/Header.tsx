@@ -1,14 +1,16 @@
 "use client";
 
 import { useCart } from "@/lib/cart-context";
+import { useCustomerAuth } from "@/lib/customer-auth-context";
 
-export type Tab = "menu" | "recommend" | "cart" | "track";
+export type Tab = "menu" | "recommend" | "cart" | "track" | "account";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "menu", label: "Menu" },
   { id: "recommend", label: "AI Pick" },
   { id: "cart", label: "Cart" },
   { id: "track", label: "Track Order" },
+  { id: "account", label: "Account" },
 ];
 
 export default function Header({
@@ -19,18 +21,31 @@ export default function Header({
   onChange: (t: Tab) => void;
 }) {
   const { count } = useCart();
+  const { customer, isLoggedIn } = useCustomerAuth();
 
   return (
     <header className="bg-ink text-paper">
-      <div className="max-w-5xl mx-auto px-6 pt-10 pb-6">
-        <p className="font-mono text-xs tracking-[0.2em] text-saffron uppercase">
-          Est. today, seats reserved for you
-        </p>
-        <h1 className="font-display text-5xl md:text-6xl mt-2">Tandoor &amp; Table</h1>
-        <p className="text-paper/70 mt-2 max-w-md">
-          Browse the menu, let the kitchen&apos;s AI pick your plate, and watch
-          your order move from wok to window.
-        </p>
+      <div className="max-w-5xl mx-auto px-6 pt-10 pb-6 flex items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-xs tracking-[0.2em] text-saffron uppercase">
+            Est. today, seats reserved for you
+          </p>
+          <h1 className="font-display text-5xl md:text-6xl mt-2">Tandoor &amp; Table</h1>
+          <p className="text-paper/70 mt-2 max-w-md">
+            Browse the menu, let the kitchen&apos;s AI pick your plate, and watch
+            your order move from wok to window.
+          </p>
+        </div>
+        {isLoggedIn && customer && (
+          <button
+            onClick={() => onChange("account")}
+            className="hidden sm:block shrink-0 text-right text-sm text-paper/70 hover:text-paper"
+          >
+            Signed in as
+            <br />
+            <span className="font-medium text-paper">{customer.name}</span>
+          </button>
+        )}
       </div>
       <nav className="max-w-5xl mx-auto px-6 flex gap-1 border-t border-paper/10">
         {TABS.map((t) => (
@@ -48,6 +63,9 @@ export default function Header({
               <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-chili text-paper text-[10px] w-4 h-4 align-middle">
                 {count}
               </span>
+            )}
+            {t.id === "account" && isLoggedIn && (
+              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-saffron align-middle" />
             )}
             {active === t.id && (
               <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-saffron" />
