@@ -35,6 +35,8 @@ export interface OrderOut {
   order_type: "pickup" | "delivery";
   created_time: string;
   items: OrderItemOut[];
+  customer_name: string;
+  customer_phone: string;
 }
 
 export const ORDER_TYPE_LABEL: Record<string, string> = {
@@ -63,7 +65,8 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   accepted: "Accepted by kitchen",
   cooking: "Being cooked",
   ready: "Ready for pickup / serving",
-  delivered: "Delivered",
+  completed: "Completed",
+  lost: "Lost (not picked up / delivered)",
   rejected: "Rejected",
 };
 
@@ -86,11 +89,28 @@ export interface StaffUserCreate {
 }
 
 export interface DashboardStats {
+  date: string;
   today_sales: number;
   total_orders_today: number;
   pending_orders: number;
   cancelled_orders: number;
+  lost_orders: number;
+  total_loss: number;
   most_ordered_food: string | null;
+}
+
+export interface RevenueStats {
+  start_date: string;
+  end_date: string;
+  total_revenue: number;
+  total_orders: number;
+  completed_orders: number;
+  lost_orders: number;
+  total_loss: number;
+  rejected_orders: number;
+  avg_order_value: number;
+  revenue_by_type: Record<string, number>;
+  orders: OrderOut[];
 }
 
 export interface FoodInput {
@@ -112,14 +132,19 @@ export const KITCHEN_STATUSES = [
   "accepted",
   "cooking",
   "ready",
-  "delivered",
+  "completed",
+  "lost",
 ] as const;
 
+// "ready" is intentionally not mapped to a single next status — once an order
+// is ready it branches into two outcomes (completed / lost), handled directly
+// in the UI rather than through a single "advance" action.
 export const NEXT_STATUS: Record<string, string | null> = {
   pending: "accepted",
   accepted: "cooking",
   cooking: "ready",
-  ready: "delivered",
-  delivered: null,
+  ready: null,
+  completed: null,
+  lost: null,
   rejected: null,
 };

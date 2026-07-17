@@ -6,6 +6,7 @@ import { useAdminAuth } from "@/lib/admin-auth-context";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", match: (p: string) => p === "/admin", adminOnly: true },
+  { href: "/admin/revenue", label: "Revenue", match: (p: string) => p.startsWith("/admin/revenue"), adminOnly: true },
   { href: "/admin/orders", label: "Live Orders", match: (p: string) => p.startsWith("/admin/orders"), adminOnly: false },
   { href: "/admin/menu", label: "Menu", match: (p: string) => p.startsWith("/admin/menu"), adminOnly: true },
   { href: "/admin/users", label: "Users", match: (p: string) => p.startsWith("/admin/users"), adminOnly: true },

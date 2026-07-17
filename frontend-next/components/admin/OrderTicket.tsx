@@ -1,12 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { OrderOut, NEXT_STATUS } from "@/lib/types";
 
 const STATUS_ACTION_LABEL: Record<string, string> = {
   pending: "Accept",
   accepted: "Start cooking",
   cooking: "Mark ready",
-  ready: "Mark delivered",
 };
 
 function timeAgo(iso: string) {
@@ -23,13 +23,17 @@ export default function OrderTicket({
   onAdvance,
   onReject,
   busy,
+  isAdmin,
 }: {
   order: OrderOut;
   onAdvance: (id: number, status: string) => void;
   onReject: (id: number) => void;
   busy: boolean;
+  isAdmin: boolean;
 }) {
   const next = NEXT_STATUS[order.status];
+  const [showInfo, setShowInfo] = useState(false);
+  const isReady = order.status === "ready";
 
   return (
     <div className="bg-white border border-clay/20 rounded-card px-4 py-3 shadow-sm">
@@ -74,6 +78,33 @@ export default function OrderTicket({
         </div>
       )}
 
+      {isAdmin && (
+        <div className="mt-2 border-t border-dashed border-clay/25 pt-2">
+          <button
+            onClick={() => setShowInfo((v) => !v)}
+            className="text-xs font-medium text-ink/70 hover:text-ink underline underline-offset-2"
+          >
+            {showInfo ? "Hide customer info" : "Customer info"}
+          </button>
+          {showInfo && (
+            <div className="mt-1.5 text-xs text-clay bg-clay/5 rounded px-2 py-1.5 flex items-center justify-between gap-2">
+              <div>
+                <p className="font-medium text-ink">{order.customer_name || "Unknown customer"}</p>
+                <p>{order.customer_phone || "No phone on file"}</p>
+              </div>
+              {order.customer_phone && (
+                <a
+                  href={`tel:${order.customer_phone}`}
+                  className="text-xs font-medium bg-ink text-paper px-2.5 py-1 rounded-card hover:bg-ink/85 shrink-0"
+                >
+                  Call
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mt-3 flex items-center justify-between border-t border-dashed border-clay/25 pt-2.5">
         <p className="font-mono text-sm">₹{order.amount.toFixed(0)}</p>
         <div className="flex gap-2">
@@ -86,7 +117,28 @@ export default function OrderTicket({
               Reject
             </button>
           )}
-          {next && (
+
+          {isReady && (
+            <>
+              <button
+                disabled={busy}
+                onClick={() => onAdvance(order.id, "lost")}
+                className="text-xs font-medium text-chili border border-chili/40 px-3 py-1.5 rounded-card hover:bg-chili/5 disabled:opacity-40"
+                title={order.order_type === "delivery" ? "Delivery couldn't be completed" : "Customer didn't pick up"}
+              >
+                Lost
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => onAdvance(order.id, "completed")}
+                className="text-xs font-medium bg-ink text-paper px-3 py-1.5 rounded-card hover:bg-ink/85 disabled:opacity-40"
+              >
+                {order.order_type === "delivery" ? "Delivered" : "Picked up"}
+              </button>
+            </>
+          )}
+
+          {!isReady && next && (
             <button
               disabled={busy}
               onClick={() => onAdvance(order.id, next)}

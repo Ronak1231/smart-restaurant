@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminApi } from "@/lib/admin-api";
+import { useAdminAuth } from "@/lib/admin-auth-context";
 import { OrderOut, KITCHEN_STATUSES } from "@/lib/types";
 import OrderTicket from "@/components/admin/OrderTicket";
 
@@ -10,14 +11,17 @@ const COLUMN_LABEL: Record<string, string> = {
   accepted: "Accepted",
   cooking: "Cooking",
   ready: "Ready",
-  delivered: "Delivered",
+  completed: "Completed",
+  lost: "Lost",
 };
 
 export default function LiveOrdersPage() {
+  const { isAdmin } = useAdminAuth();
   const [orders, setOrders] = useState<OrderOut[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [showDelivered, setShowDelivered] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [showLost, setShowLost] = useState(false);
   const firstLoad = useRef(true);
 
   const load = async () => {
@@ -55,9 +59,11 @@ export default function LiveOrdersPage() {
 
   const reject = (id: number) => act(() => adminApi.updateOrderStatus(id, "rejected"), id);
 
-  const columns = showDelivered
-    ? KITCHEN_STATUSES
-    : KITCHEN_STATUSES.filter((s) => s !== "delivered");
+  const columns = KITCHEN_STATUSES.filter((s) => {
+    if (s === "completed") return showCompleted;
+    if (s === "lost") return showLost;
+    return true;
+  });
 
   return (
     <div className="px-6 md:px-10 py-10">
@@ -68,14 +74,24 @@ export default function LiveOrdersPage() {
           </p>
           <h1 className="font-display text-4xl mt-1">Live orders</h1>
         </div>
-        <label className="flex items-center gap-2 text-sm text-clay">
-          <input
-            type="checkbox"
-            checked={showDelivered}
-            onChange={(e) => setShowDelivered(e.target.checked)}
-          />
-          Show delivered
-        </label>
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-clay">
+            <input
+              type="checkbox"
+              checked={showCompleted}
+              onChange={(e) => setShowCompleted(e.target.checked)}
+            />
+            Show completed
+          </label>
+          <label className="flex items-center gap-2 text-sm text-clay">
+            <input
+              type="checkbox"
+              checked={showLost}
+              onChange={(e) => setShowLost(e.target.checked)}
+            />
+            Show lost
+          </label>
+        </div>
       </div>
 
       {error && <p className="text-chili text-sm mt-3">{error}</p>}
@@ -108,6 +124,7 @@ export default function LiveOrdersPage() {
                       onAdvance={advance}
                       onReject={reject}
                       busy={busyId === o.id}
+                      isAdmin={isAdmin}
                     />
                   ))}
                 </div>

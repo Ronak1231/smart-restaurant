@@ -1,5 +1,5 @@
 import { API_BASE_URL, ApiError } from "./api";
-import { AdminMe, DashboardStats, Food, FoodInput, OrderOut, StaffUser, StaffUserCreate } from "./types";
+import { AdminMe, DashboardStats, Food, FoodInput, OrderOut, RevenueStats, StaffUser, StaffUserCreate } from "./types";
 
 const TOKEN_KEY = "tandoor_admin_token";
 
@@ -57,7 +57,16 @@ export const adminApi = {
       body: JSON.stringify(payload),
     }),
 
-  dashboard: () => adminRequest<DashboardStats>("/admin/dashboard"),
+  dashboard: (date?: string) =>
+    adminRequest<DashboardStats>(`/admin/dashboard${date ? `?date=${date}` : ""}`),
+
+  revenue: (startDate?: string, endDate?: string) => {
+    const params = new URLSearchParams();
+    if (startDate) params.set("start_date", startDate);
+    if (endDate) params.set("end_date", endDate);
+    const qs = params.toString();
+    return adminRequest<RevenueStats>(`/admin/revenue${qs ? `?${qs}` : ""}`);
+  },
 
   getOrders: (status?: string) =>
     adminRequest<OrderOut[]>(`/admin/orders${status ? `?status=${status}` : ""}`),
