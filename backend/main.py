@@ -1,4 +1,5 @@
 from typing import List, Optional
+from datetime import datetime, date
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -179,10 +180,35 @@ def admin_update_status(
 
 @app.get("/admin/dashboard", response_model=schemas.DashboardStats)
 def admin_dashboard(
+    date: Optional[str] = None,  # YYYY-MM-DD; defaults to today
     db: Session = Depends(get_db),
     _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
-    return crud.get_dashboard_stats(db)
+    target_date = None
+    if date:
+        try:
+            target_date = datetime.strptime(date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="date must be in YYYY-MM-DD format")
+    return crud.get_dashboard_stats(db, target_date=target_date)
+
+
+@app.get("/admin/revenue", response_model=schemas.RevenueStats)
+def admin_revenue(
+    start_date: Optional[str] = None,  # YYYY-MM-DD; defaults to today
+    end_date: Optional[str] = None,    # YYYY-MM-DD; defaults to today
+    db: Session = Depends(get_db),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
+):
+    today = datetime.utcnow().date()
+    try:
+        start = datetime.strptime(start_date, "%Y-%m-%d").date() if start_date else today
+        end = datetime.strptime(end_date, "%Y-%m-%d").date() if end_date else today
+    except ValueError:
+        raise HTTPException(status_code=400, detail="dates must be in YYYY-MM-DD format")
+    if end < start:
+        raise HTTPException(status_code=400, detail="end_date must not be before start_date")
+    return crud.get_revenue_stats(db, start_date=start, end_date=end)
 
 
 @app.post("/admin/menu", response_model=schemas.FoodOut)

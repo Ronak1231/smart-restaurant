@@ -65,6 +65,14 @@ def seed():
         # Make the migration above visible to the query below (session autoflush is off).
         db.flush()
 
+        # Migrate any orders left over from before the completed/lost split
+        # (old status value "delivered" -> "completed").
+        legacy_delivered = db.query(models.Order).filter(models.Order.status == "delivered").all()
+        for o in legacy_delivered:
+            o.status = models.OrderStatus.completed
+        if legacy_delivered:
+            print(f"Migrated {len(legacy_delivered)} order(s) from 'delivered' to 'completed'")
+
         # Default admin (only created if no admin-role user exists at all)
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "admin123")

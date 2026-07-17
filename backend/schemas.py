@@ -70,6 +70,8 @@ class OrderOut(BaseModel):
     order_type: str
     created_time: datetime
     items: List[OrderItemOut]
+    customer_name: str = ""
+    customer_phone: str = ""
 
     class Config:
         from_attributes = True
@@ -136,8 +138,25 @@ class UserCreate(BaseModel):
 
 # ---------- Analytics ----------
 class DashboardStats(BaseModel):
+    date: str
     today_sales: float
     total_orders_today: int
     pending_orders: int
     cancelled_orders: int
+    lost_orders: int
+    total_loss: float
     most_ordered_food: Optional[str] = None
+
+
+class RevenueStats(BaseModel):
+    start_date: str
+    end_date: str
+    total_revenue: float
+    total_orders: int
+    completed_orders: int
+    lost_orders: int
+    total_loss: float
+    rejected_orders: int
+    avg_order_value: float
+    revenue_by_type: dict
+    orders: List[OrderOut]

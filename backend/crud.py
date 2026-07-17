@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from collections import Counter
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -137,6 +137,8 @@ def order_to_out(order: models.Order, db: Session) -> schemas.OrderOut:
         order_type=order.order_type or "pickup",
         created_time=order.created_time,
         items=items_out,
+        customer_name=order.customer.name if order.customer else "",
+        customer_phone=order.customer.phone if order.customer else "",
     )
 
 
@@ -191,25 +193,82 @@ def delete_user(db: Session, user_id: int):
 
 
 # ---------- Analytics ----------
-def get_dashboard_stats(db: Session) -> schemas.DashboardStats:
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    todays_orders = db.query(models.Order).filter(models.Order.created_time >= today_start).all()
+def get_dashboard_stats(db: Session, target_date: date = None) -> schemas.DashboardStats:
+    if target_date is None:
+        target_date = datetime.utcnow().date()
+    day_start = datetime.combine(target_date, datetime.min.time())
+    day_end = day_start + timedelta(days=1)
 
-    total_sales = sum(o.amount for o in todays_orders if o.status != models.OrderStatus.rejected)
-    pending = len([o for o in todays_orders if o.status == models.OrderStatus.pending])
-    cancelled = len([o for o in todays_orders if o.status == models.OrderStatus.rejected])
+    days_orders = (
+        db.query(models.Order)
+        .filter(models.Order.created_time >= day_start, models.Order.created_time < day_end)
+        .all()
+    )
+
+    total_sales = sum(
+        o.amount for o in days_orders
+        if o.status not in (models.OrderStatus.rejected, models.OrderStatus.lost)
+    )
+    pending = len([o for o in days_orders if o.status == models.OrderStatus.pending])
+    cancelled = len([o for o in days_orders if o.status == models.OrderStatus.rejected])
+    lost_orders = [o for o in days_orders if o.status == models.OrderStatus.lost]
+    total_loss = sum(o.amount for o in lost_orders)
 
     food_counter = Counter()
-    for o in todays_orders:
+    for o in days_orders:
         for it in o.items:
             if it.food:
                 food_counter[it.food.name] += it.qty
     most_ordered = food_counter.most_common(1)[0][0] if food_counter else None
 
     return schemas.DashboardStats(
+        date=target_date.isoformat(),
         today_sales=total_sales,
-        total_orders_today=len(todays_orders),
+        total_orders_today=len(days_orders),
         pending_orders=pending,
         cancelled_orders=cancelled,
+        lost_orders=len(lost_orders),
+        total_loss=total_loss,
         most_ordered_food=most_ordered,
+    )
+
+
+def get_revenue_stats(db: Session, start_date: date, end_date: date) -> schemas.RevenueStats:
+    """Detailed revenue breakdown for an inclusive date range (defaults handled by caller)."""
+    range_start = datetime.combine(start_date, datetime.min.time())
+    range_end = datetime.combine(end_date, datetime.min.time()) + timedelta(days=1)
+
+    orders = (
+        db.query(models.Order)
+        .filter(models.Order.created_time >= range_start, models.Order.created_time < range_end)
+        .order_by(models.Order.created_time.desc())
+        .all()
+    )
+
+    completed = [o for o in orders if o.status == models.OrderStatus.completed]
+    lost = [o for o in orders if o.status == models.OrderStatus.lost]
+    rejected = [o for o in orders if o.status == models.OrderStatus.rejected]
+
+    total_revenue = sum(o.amount for o in completed)
+    total_loss = sum(o.amount for o in lost)
+
+    revenue_by_type: dict = {}
+    for o in completed:
+        key = o.order_type or "pickup"
+        revenue_by_type[key] = revenue_by_type.get(key, 0.0) + o.amount
+
+    avg_order_value = (total_revenue / len(completed)) if completed else 0.0
+
+    return schemas.RevenueStats(
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat(),
+        total_revenue=total_revenue,
+        total_orders=len(orders),
+        completed_orders=len(completed),
+        lost_orders=len(lost),
+        total_loss=total_loss,
+        rejected_orders=len(rejected),
+        avg_order_value=avg_order_value,
+        revenue_by_type=revenue_by_type,
+        orders=[order_to_out(o, db) for o in orders],
     )

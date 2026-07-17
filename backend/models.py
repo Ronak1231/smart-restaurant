@@ -12,7 +12,8 @@ class OrderStatus(str, enum.Enum):
     accepted = "accepted"
     cooking = "cooking"
     ready = "ready"
-    delivered = "delivered"
+    completed = "completed"   # customer picked up / delivery handed over successfully
+    lost = "lost"             # customer didn't show up / delivery couldn't be completed
     rejected = "rejected"
 
 
