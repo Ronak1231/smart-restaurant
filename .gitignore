@@ -27,3 +27,5 @@ frontend-next/.env.local
 frontend-next/node_modules/
 frontend-next/.next/
 frontend-next/out/
+
+frontend-next/tsconfig.tsbuildinfo
