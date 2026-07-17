@@ -62,6 +62,9 @@ def seed():
                 ))
                 print(f"Migrated legacy admin '{legacy.username}' into users table")
 
+        # Make the migration above visible to the query below (session autoflush is off).
+        db.flush()
+
         # Default admin (only created if no admin-role user exists at all)
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
