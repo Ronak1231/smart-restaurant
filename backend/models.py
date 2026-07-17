@@ -16,6 +16,27 @@ class OrderStatus(str, enum.Enum):
     rejected = "rejected"
 
 
+class OrderType(str, enum.Enum):
+    pickup = "pickup"
+    delivery = "delivery"
+
+
+class UserRole(str, enum.Enum):
+    admin = "admin"
+    staff = "staff"
+
+
+class User(Base):
+    """Back-of-house login: admins have full control, staff can only work orders."""
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, default="staff", nullable=False)  # "admin" | "staff"
+
+
+# Kept only so any pre-existing database with the old table doesn't break on
+# startup; seed_data.py migrates any rows from here into `users` once.
 class Admin(Base):
     __tablename__ = "admins"
     id = Column(Integer, primary_key=True, index=True)
@@ -54,6 +75,7 @@ class Order(Base):
     id = Column(Integer, primary_key=True, index=True)
     customer_id = Column(Integer, ForeignKey("customers.id"))
     table_or_address = Column(String, default="")
+    order_type = Column(String, default="pickup")  # "pickup" | "delivery"
     status = Column(Enum(OrderStatus), default=OrderStatus.pending)
     amount = Column(Float, default=0.0)
     created_time = Column(DateTime, default=datetime.utcnow)

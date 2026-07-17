@@ -165,8 +165,20 @@ export default function MenuItemForm({
             <input
               value={form.image_url}
               onChange={(e) => set("image_url", e.target.value)}
+              placeholder="https://…"
               className="w-full border border-clay/25 rounded-card px-3 py-2 bg-white focus:outline-none focus:border-saffron"
             />
+            {form.image_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={form.image_url}
+                alt="Preview"
+                className="mt-2 w-full h-32 object-cover rounded-card border border-clay/15"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                }}
+              />
+            )}
           </div>
 
           <div className="flex items-center gap-6">

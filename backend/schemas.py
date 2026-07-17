@@ -47,6 +47,7 @@ class OrderCreate(BaseModel):
     name: str
     phone: str
     table_or_address: str = ""
+    order_type: str = "pickup"  # "pickup" | "delivery"
     items: List[OrderItemIn]
 
 
@@ -66,6 +67,7 @@ class OrderOut(BaseModel):
     status: str
     amount: float
     table_or_address: str
+    order_type: str
     created_time: datetime
     items: List[OrderItemOut]
 
@@ -107,12 +109,29 @@ class Token(BaseModel):
 
 class AdminMe(BaseModel):
     username: str
+    role: str
 
 
 class AdminUpdateCredentials(BaseModel):
     current_password: str
     new_username: Optional[str] = None
     new_password: Optional[str] = None
+
+
+# ---------- User management (admin only) ----------
+class UserOut(BaseModel):
+    id: int
+    username: str
+    role: str
+
+    class Config:
+        from_attributes = True
+
+
+class UserCreate(BaseModel):
+    username: str
+    password: str
+    role: str = "staff"  # "admin" | "staff"
 
 
 # ---------- Analytics ----------

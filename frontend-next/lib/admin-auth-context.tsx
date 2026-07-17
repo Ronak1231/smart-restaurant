@@ -12,6 +12,8 @@ import { ApiError } from "./api";
 
 interface AdminAuthContextValue {
   username: string | null;
+  role: "admin" | "staff" | null;
+  isAdmin: boolean;
   status: "checking" | "authed" | "guest";
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
@@ -23,6 +25,7 @@ const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
+  const [role, setRole] = useState<"admin" | "staff" | null>(null);
   const [status, setStatus] = useState<"checking" | "authed" | "guest">("checking");
 
   const loadMe = async () => {
@@ -34,10 +37,12 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await adminApi.me();
       setUsername(me.username);
+      setRole(me.role);
       setStatus("authed");
     } catch {
       clearToken();
       setUsername(null);
+      setRole(null);
       setStatus("guest");
     }
   };
@@ -61,12 +66,22 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     clearToken();
     setUsername(null);
+    setRole(null);
     setStatus("guest");
   };
 
   return (
     <AdminAuthContext.Provider
-      value={{ username, status, login, logout, refreshMe: loadMe, applyToken }}
+      value={{
+        username,
+        role,
+        isAdmin: role === "admin",
+        status,
+        login,
+        logout,
+        refreshMe: loadMe,
+        applyToken,
+      }}
     >
       {children}
     </AdminAuthContext.Provider>

@@ -87,6 +87,7 @@ def create_order(db: Session, order_in: schemas.OrderCreate):
     db_order = models.Order(
         customer_id=customer.id,
         table_or_address=order_in.table_or_address,
+        order_type=order_in.order_type if order_in.order_type in ("pickup", "delivery") else "pickup",
         status=models.OrderStatus.pending,
         amount=total,
         items=order_items,
@@ -133,13 +134,14 @@ def order_to_out(order: models.Order, db: Session) -> schemas.OrderOut:
         status=order.status.value if hasattr(order.status, "value") else order.status,
         amount=order.amount,
         table_or_address=order.table_or_address,
+        order_type=order.order_type or "pickup",
         created_time=order.created_time,
         items=items_out,
     )
 
 
 # ---------- Admin account ----------
-def update_admin_credentials(db: Session, admin: models.Admin, new_username: str = None, new_password: str = None):
+def update_admin_credentials(db: Session, admin: models.User, new_username: str = None, new_password: str = None):
     from .auth import hash_password
     if new_username:
         admin.username = new_username
@@ -148,6 +150,44 @@ def update_admin_credentials(db: Session, admin: models.Admin, new_username: str
     db.commit()
     db.refresh(admin)
     return admin
+
+
+# ---------- Users (admin + staff accounts) ----------
+def get_user_by_username(db: Session, username: str):
+    return db.query(models.User).filter(models.User.username == username).first()
+
+
+def get_user(db: Session, user_id: int):
+    return db.query(models.User).filter(models.User.id == user_id).first()
+
+
+def list_users(db: Session):
+    return db.query(models.User).order_by(models.User.id.asc()).all()
+
+
+def create_user(db: Session, username: str, password: str, role: str):
+    from .auth import hash_password
+    user = models.User(
+        username=username,
+        hashed_password=hash_password(password),
+        role=role if role in ("admin", "staff") else "staff",
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def count_admins(db: Session) -> int:
+    return db.query(models.User).filter(models.User.role == "admin").count()
+
+
+def delete_user(db: Session, user_id: int):
+    user = get_user(db, user_id)
+    if user:
+        db.delete(user)
+        db.commit()
+    return user
 
 
 # ---------- Analytics ----------

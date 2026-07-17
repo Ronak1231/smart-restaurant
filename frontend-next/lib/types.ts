@@ -32,9 +32,15 @@ export interface OrderOut {
   status: string;
   amount: number;
   table_or_address: string;
+  order_type: "pickup" | "delivery";
   created_time: string;
   items: OrderItemOut[];
 }
+
+export const ORDER_TYPE_LABEL: Record<string, string> = {
+  pickup: "Pickup",
+  delivery: "Delivery",
+};
 
 export interface RecommendRequest {
   phone?: string;
@@ -64,6 +70,19 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
 // ---------- Admin ----------
 export interface AdminMe {
   username: string;
+  role: "admin" | "staff";
+}
+
+export interface StaffUser {
+  id: number;
+  username: string;
+  role: "admin" | "staff";
+}
+
+export interface StaffUserCreate {
+  username: string;
+  password: string;
+  role: "admin" | "staff";
 }
 
 export interface DashboardStats {

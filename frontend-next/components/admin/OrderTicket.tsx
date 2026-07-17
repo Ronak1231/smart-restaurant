@@ -35,7 +35,18 @@ export default function OrderTicket({
     <div className="bg-white border border-clay/20 rounded-card px-4 py-3 shadow-sm">
       <div className="flex items-start justify-between">
         <div>
-          <p className="font-mono text-base font-semibold">#{order.id}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="font-mono text-base font-semibold">#{order.id}</p>
+            <span
+              className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                order.order_type === "delivery"
+                  ? "bg-chili/10 text-chili"
+                  : "bg-sage/10 text-sage"
+              }`}
+            >
+              {order.order_type}
+            </span>
+          </div>
           <p className="text-xs text-clay mt-0.5">{order.table_or_address || "Not specified"}</p>
         </div>
         <p className="text-[11px] font-mono text-clay/60">{timeAgo(order.created_time)}</p>

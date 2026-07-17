@@ -50,11 +50,23 @@ def seed():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        # Default admin
+        # Migrate any legacy rows from the old single-admin table (pre role-based auth)
+        # into the new `users` table, so existing deployments don't get locked out.
+        legacy_admins = db.query(models.Admin).all()
+        for legacy in legacy_admins:
+            if not db.query(models.User).filter(models.User.username == legacy.username).first():
+                db.add(models.User(
+                    username=legacy.username,
+                    hashed_password=legacy.hashed_password,
+                    role="admin",
+                ))
+                print(f"Migrated legacy admin '{legacy.username}' into users table")
+
+        # Default admin (only created if no admin-role user exists at all)
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
-        if not db.query(models.Admin).filter(models.Admin.username == admin_username).first():
-            db.add(models.Admin(username=admin_username, hashed_password=hash_password(admin_password)))
+        if db.query(models.User).filter(models.User.role == "admin").count() == 0:
+            db.add(models.User(username=admin_username, hashed_password=hash_password(admin_password), role="admin"))
             print(f"Created admin user '{admin_username}'")
 
         # Sample menu (only if menu table is empty)

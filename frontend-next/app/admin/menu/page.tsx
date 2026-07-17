@@ -120,11 +120,28 @@ export default function MenuManagementPage() {
               {filtered.map((item) => (
                 <tr key={item.id} className="border-b border-clay/10 last:border-0">
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className={item.veg ? "veg-dot" : "nonveg-dot"} />
-                      <span>{item.name}</span>
+                    <div className="flex items-center gap-3">
+                      {item.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="w-10 h-10 rounded object-cover border border-clay/15 shrink-0"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded bg-clay/10 shrink-0" />
+                      )}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className={item.veg ? "veg-dot" : "nonveg-dot"} />
+                          <span>{item.name}</span>
+                        </div>
+                        <p className="text-xs text-clay/60">{item.cuisine}</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-clay/60">{item.cuisine}</p>
                   </td>
                   <td className="px-4 py-3 text-clay">{item.category}</td>
                   <td className="px-4 py-3 font-mono">₹{item.price.toFixed(0)}</td>

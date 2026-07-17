@@ -56,6 +56,7 @@ export const api = {
     name: string;
     phone: string;
     table_or_address: string;
+    order_type: "pickup" | "delivery";
     items: { food_id: number; qty: number; special_instructions: string }[];
   }) =>
     request<OrderOut>("/order", {

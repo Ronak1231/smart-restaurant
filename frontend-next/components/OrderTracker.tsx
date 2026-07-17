@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { OrderOut, ORDER_STATUS_LABEL } from "@/lib/types";
+import { OrderOut, ORDER_STATUS_LABEL, ORDER_TYPE_LABEL } from "@/lib/types";
 
 const STAGES = ["pending", "accepted", "cooking", "ready", "delivered"];
 
@@ -67,7 +67,10 @@ export default function OrderTracker({ initialOrderId }: { initialOrderId: numbe
             <h3 className="font-display text-xl">Order #{order.id}</h3>
             <span className="font-mono text-chili">₹{order.amount.toFixed(0)}</span>
           </div>
-          <p className="text-clay text-sm mt-1">{order.table_or_address}</p>
+          <p className="text-clay text-sm mt-1">
+            {ORDER_TYPE_LABEL[order.order_type] || order.order_type}
+            {order.table_or_address ? ` · ${order.table_or_address}` : ""}
+          </p>
 
           {order.status === "rejected" ? (
             <p className="mt-4 text-chili font-medium">This order was rejected.</p>

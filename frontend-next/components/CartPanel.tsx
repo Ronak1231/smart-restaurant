@@ -9,6 +9,7 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
   const { lines, setQty, removeItem, setInstructions, clear, total } = useCart();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
   const [tableOrAddress, setTableOrAddress] = useState("");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,12 +20,17 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
       setError("Name and phone are required.");
       return;
     }
+    if (orderType === "delivery" && !tableOrAddress.trim()) {
+      setError("Please enter a delivery address.");
+      return;
+    }
     setPlacing(true);
     try {
       const order = await api.placeOrder({
         name,
         phone,
         table_or_address: tableOrAddress,
+        order_type: orderType,
         items: lines.map((l) => ({
           food_id: l.food.id,
           qty: l.qty,
@@ -104,6 +110,22 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
           <span className="font-mono text-xl text-chili">₹{total.toFixed(0)}</span>
         </div>
         <div className="space-y-2">
+          <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm">
+            {(["pickup", "delivery"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setOrderType(t)}
+                className={`flex-1 py-2 font-medium capitalize transition-colors ${
+                  orderType === t
+                    ? "bg-chili text-paper"
+                    : "bg-white/60 text-clay hover:text-ink"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
           <input
             placeholder="Your name"
             value={name}
@@ -117,7 +139,7 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: 
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           <input
-            placeholder="Table number or delivery address"
+            placeholder={orderType === "delivery" ? "Delivery address" : "Table number (optional)"}
             value={tableOrAddress}
             onChange={(e) => setTableOrAddress(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"

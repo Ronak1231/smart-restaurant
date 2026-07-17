@@ -65,42 +65,86 @@ def track_order(order_id: int, db: Session = Depends(get_db)):
 
 @app.post("/admin/login", response_model=schemas.Token)
 def admin_login(payload: schemas.AdminLogin, db: Session = Depends(get_db)):
-    admin = db.query(models.Admin).filter(models.Admin.username == payload.username).first()
-    if not admin or not auth.verify_password(payload.password, admin.hashed_password):
+    user = crud.get_user_by_username(db, payload.username)
+    if not user or not auth.verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    token = auth.create_access_token({"sub": admin.username})
+    token = auth.create_access_token({"sub": user.username, "role": user.role})
     return schemas.Token(access_token=token)
 
 
 @app.get("/admin/me", response_model=schemas.AdminMe)
 def admin_me(
-    admin_username: str = Depends(auth.get_current_admin),
+    current: auth.CurrentUser = Depends(auth.get_current_user),
 ):
-    return schemas.AdminMe(username=admin_username)
+    return schemas.AdminMe(username=current.username, role=current.role)
 
 
 @app.put("/admin/account", response_model=schemas.Token)
 def admin_update_account(
     payload: schemas.AdminUpdateCredentials,
     db: Session = Depends(get_db),
-    admin_username: str = Depends(auth.get_current_admin),
+    current: auth.CurrentUser = Depends(auth.get_current_user),
 ):
-    admin = db.query(models.Admin).filter(models.Admin.username == admin_username).first()
-    if not admin or not auth.verify_password(payload.current_password, admin.hashed_password):
+    user = crud.get_user_by_username(db, current.username)
+    if not user or not auth.verify_password(payload.current_password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Current password is incorrect")
 
     if not payload.new_username and not payload.new_password:
         raise HTTPException(status_code=400, detail="Provide a new username or a new password")
 
-    if payload.new_username and payload.new_username != admin.username:
-        existing = db.query(models.Admin).filter(models.Admin.username == payload.new_username).first()
+    if payload.new_username and payload.new_username != user.username:
+        existing = crud.get_user_by_username(db, payload.new_username)
         if existing:
             raise HTTPException(status_code=400, detail="That username is already taken")
 
-    updated = crud.update_admin_credentials(db, admin, payload.new_username, payload.new_password)
+    updated = crud.update_admin_credentials(db, user, payload.new_username, payload.new_password)
     # username may have changed, so issue a fresh token bound to it
-    token = auth.create_access_token({"sub": updated.username})
+    token = auth.create_access_token({"sub": updated.username, "role": updated.role})
     return schemas.Token(access_token=token)
+
+
+# =========================================================
+# USER MANAGEMENT (admin only) — register / list / delete staff & admins
+# =========================================================
+
+@app.get("/admin/users", response_model=List[schemas.UserOut])
+def list_users(
+    db: Session = Depends(get_db),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
+):
+    return crud.list_users(db)
+
+
+@app.post("/admin/users", response_model=schemas.UserOut)
+def create_user(
+    payload: schemas.UserCreate,
+    db: Session = Depends(get_db),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
+):
+    if payload.role not in ("admin", "staff"):
+        raise HTTPException(status_code=400, detail="role must be 'admin' or 'staff'")
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password should be at least 6 characters")
+    if crud.get_user_by_username(db, payload.username):
+        raise HTTPException(status_code=400, detail="That username is already taken")
+    return crud.create_user(db, payload.username, payload.password, payload.role)
+
+
+@app.delete("/admin/users/{user_id}")
+def delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current: auth.CurrentUser = Depends(auth.require_admin),
+):
+    target = crud.get_user(db, user_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    if target.username == current.username:
+        raise HTTPException(status_code=400, detail="You can't delete your own account while signed in")
+    if target.role == "admin" and crud.count_admins(db) <= 1:
+        raise HTTPException(status_code=400, detail="Can't delete the last remaining admin")
+    crud.delete_user(db, user_id)
+    return {"deleted": True, "user_id": user_id}
 
 
 # =========================================================
@@ -136,7 +180,7 @@ def admin_update_status(
 @app.get("/admin/dashboard", response_model=schemas.DashboardStats)
 def admin_dashboard(
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     return crud.get_dashboard_stats(db)
 
@@ -145,7 +189,7 @@ def admin_dashboard(
 def admin_add_food(
     food: schemas.FoodCreate,
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     return crud.create_food(db, food)
 
@@ -153,7 +197,7 @@ def admin_add_food(
 @app.get("/admin/menu", response_model=List[schemas.FoodOut])
 def admin_get_full_menu(
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     return crud.get_menu(db, only_in_stock=False)
 
@@ -163,7 +207,7 @@ def admin_update_food(
     food_id: int,
     food: schemas.FoodCreate,
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     updated = crud.update_food(db, food_id, food)
     if not updated:
@@ -176,7 +220,7 @@ def admin_toggle_stock(
     food_id: int,
     in_stock: bool,
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     food = crud.update_food_stock(db, food_id, in_stock)
     if not food:
@@ -188,7 +232,7 @@ def admin_toggle_stock(
 def admin_delete_food(
     food_id: int,
     db: Session = Depends(get_db),
-    _admin: str = Depends(auth.get_current_admin),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
 ):
     food = crud.delete_food(db, food_id)
     if not food:

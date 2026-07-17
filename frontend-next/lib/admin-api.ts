@@ -1,5 +1,5 @@
 import { API_BASE_URL, ApiError } from "./api";
-import { AdminMe, DashboardStats, Food, FoodInput, OrderOut } from "./types";
+import { AdminMe, DashboardStats, Food, FoodInput, OrderOut, StaffUser, StaffUserCreate } from "./types";
 
 const TOKEN_KEY = "tandoor_admin_token";
 
@@ -89,6 +89,20 @@ export const adminApi = {
 
   deleteFood: (foodId: number) =>
     adminRequest<{ deleted: boolean; food_id: number }>(`/admin/menu/${foodId}`, {
+      method: "DELETE",
+    }),
+
+  // ---- User management (admin only) ----
+  listUsers: () => adminRequest<StaffUser[]>("/admin/users"),
+
+  createUser: (payload: StaffUserCreate) =>
+    adminRequest<StaffUser>("/admin/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteUser: (userId: number) =>
+    adminRequest<{ deleted: boolean; user_id: number }>(`/admin/users/${userId}`, {
       method: "DELETE",
     }),
 };
