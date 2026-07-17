@@ -66,15 +66,15 @@ export default function LiveOrdersPage() {
   });
 
   return (
-    <div className="px-6 md:px-10 py-10">
+    <div className="px-4 sm:px-6 md:px-10 py-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-xs tracking-[0.2em] text-saffron uppercase">
             Kitchen display
           </p>
-          <h1 className="font-display text-4xl mt-1">Live orders</h1>
+          <h1 className="font-display text-3xl sm:text-4xl mt-1">Live orders</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="flex items-center gap-2 text-sm text-clay">
             <input
               type="checkbox"
@@ -99,39 +99,68 @@ export default function LiveOrdersPage() {
       {firstLoad.current ? (
         <p className="text-clay mt-8">Loading…</p>
       ) : (
-        <div
-          className="mt-8 grid gap-4"
-          style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(230px, 1fr))` }}
-        >
-          {columns.map((status) => {
-            const inColumn = orders.filter((o) => o.status === status);
-            return (
-              <div key={status} className="min-w-0">
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <p className="font-mono text-xs uppercase tracking-[0.15em] text-clay/70">
-                    {COLUMN_LABEL[status]}
-                  </p>
-                  <span className="font-mono text-xs text-clay/50">{inColumn.length}</span>
+        <>
+          {/* Phones / small tablets: quick jump strip, since queues sit side by side below and scroll horizontally. */}
+          <div className="mt-6 flex gap-1 overflow-x-auto pb-1 lg:hidden -mx-4 px-4 sm:mx-0 sm:px-0">
+            {columns.map((status) => (
+              <button
+                key={status}
+                onClick={() =>
+                  document
+                    .getElementById(`col-${status}`)
+                    ?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })
+                }
+                className="shrink-0 font-mono text-xs uppercase tracking-[0.1em] text-clay/70 px-3 py-1.5 rounded-card border border-clay/20 hover:bg-clay/5"
+              >
+                {COLUMN_LABEL[status]} · {orders.filter((o) => o.status === status).length}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="
+              mt-4 -mx-4 px-4 sm:mx-0 sm:px-0
+              flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 pb-4
+              lg:grid lg:gap-4 lg:overflow-visible lg:snap-none lg:pb-0
+            "
+            style={{
+              gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {columns.map((status) => {
+              const inColumn = orders.filter((o) => o.status === status);
+              return (
+                <div
+                  key={status}
+                  id={`col-${status}`}
+                  className="min-w-[82vw] sm:min-w-[320px] lg:min-w-0 shrink-0 lg:shrink snap-start scroll-mt-4"
+                >
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <p className="font-mono text-xs uppercase tracking-[0.15em] text-clay/70">
+                      {COLUMN_LABEL[status]}
+                    </p>
+                    <span className="font-mono text-xs text-clay/50">{inColumn.length}</span>
+                  </div>
+                  <div className="space-y-3">
+                    {inColumn.length === 0 && (
+                      <p className="text-xs text-clay/40 px-1">No orders</p>
+                    )}
+                    {inColumn.map((o) => (
+                      <OrderTicket
+                        key={o.id}
+                        order={o}
+                        onAdvance={advance}
+                        onReject={reject}
+                        busy={busyId === o.id}
+                        isAdmin={isAdmin}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="space-y-3">
-                  {inColumn.length === 0 && (
-                    <p className="text-xs text-clay/40 px-1">No orders</p>
-                  )}
-                  {inColumn.map((o) => (
-                    <OrderTicket
-                      key={o.id}
-                      order={o}
-                      onAdvance={advance}
-                      onReject={reject}
-                      busy={busyId === o.id}
-                      isAdmin={isAdmin}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
