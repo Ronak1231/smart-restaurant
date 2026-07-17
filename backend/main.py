@@ -8,8 +8,12 @@ from .database import Base, engine, get_db
 from . import models, schemas, crud, auth
 from .recommend import get_recommendations
 from .seed_data import seed
+from .migrations import run_startup_migrations
 
-# Create tables + seed default admin/menu on startup
+# Heal any pre-existing database whose `orders.status` column was created
+# under the old DB-level Enum (SQLite CHECK constraint / Postgres native
+# enum type), THEN create any missing tables, THEN seed defaults.
+run_startup_migrations(engine)
 Base.metadata.create_all(bind=engine)
 seed()
 

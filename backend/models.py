@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text, Enum
+    Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
 )
 from sqlalchemy.orm import relationship
 from .database import Base
@@ -77,7 +77,14 @@ class Order(Base):
     customer_id = Column(Integer, ForeignKey("customers.id"))
     table_or_address = Column(String, default="")
     order_type = Column(String, default="pickup")  # "pickup" | "delivery"
-    status = Column(Enum(OrderStatus), default=OrderStatus.pending)
+    # Plain string, NOT a DB-level Enum. A SQLAlchemy Enum() maps to a SQLite
+    # CHECK constraint / a native Postgres ENUM type that gets locked in at
+    # table-creation time. Adding new statuses later (e.g. "completed", "lost")
+    # then makes every write fail with a constraint violation, because the
+    # already-existing table on disk still only allows the original values.
+    # Validation already happens in main.py against OrderStatus, so the DB
+    # constraint was redundant risk with no upside.
+    status = Column(String, default=OrderStatus.pending.value, nullable=False)
     amount = Column(Float, default=0.0)
     created_time = Column(DateTime, default=datetime.utcnow)
 
