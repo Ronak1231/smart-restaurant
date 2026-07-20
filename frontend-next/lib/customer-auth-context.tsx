@@ -8,20 +8,19 @@ import {
   ReactNode,
 } from "react";
 import {
-  customerApi,
+  api,
   getCustomerToken,
   setCustomerToken,
   clearCustomerToken,
-} from "./customer-api";
-import { CustomerOut, CustomerRegisterInput } from "./types";
-import { ApiError } from "./api";
+  ApiError,
+} from "./api";
+import { Customer, CustomerRegisterPayload, CustomerLoginPayload } from "./types";
 
 interface CustomerAuthContextValue {
-  customer: CustomerOut | null;
-  isLoggedIn: boolean;
+  customer: Customer | null;
   status: "checking" | "authed" | "guest";
-  login: (email: string, password: string) => Promise<void>;
-  register: (payload: CustomerRegisterInput) => Promise<void>;
+  register: (payload: CustomerRegisterPayload) => Promise<void>;
+  login: (payload: CustomerLoginPayload) => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
 }
@@ -29,7 +28,7 @@ interface CustomerAuthContextValue {
 const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null);
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
-  const [customer, setCustomer] = useState<CustomerOut | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(null);
   const [status, setStatus] = useState<"checking" | "authed" | "guest">("checking");
 
   const loadMe = async () => {
@@ -39,7 +38,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const me = await customerApi.me();
+      const me = await api.me();
       setCustomer(me);
       setStatus("authed");
     } catch {
@@ -54,16 +53,18 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await customerApi.login(email, password);
+  const register = async (payload: CustomerRegisterPayload) => {
+    const res = await api.register(payload);
     setCustomerToken(res.access_token);
-    await loadMe();
+    setCustomer(res.customer);
+    setStatus("authed");
   };
 
-  const register = async (payload: CustomerRegisterInput) => {
-    const res = await customerApi.register(payload);
+  const login = async (payload: CustomerLoginPayload) => {
+    const res = await api.login(payload);
     setCustomerToken(res.access_token);
-    await loadMe();
+    setCustomer(res.customer);
+    setStatus("authed");
   };
 
   const logout = () => {
@@ -74,15 +75,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <CustomerAuthContext.Provider
-      value={{
-        customer,
-        isLoggedIn: status === "authed",
-        status,
-        login,
-        register,
-        logout,
-        refreshMe: loadMe,
-      }}
+      value={{ customer, status, register, login, logout, refreshMe: loadMe }}
     >
       {children}
     </CustomerAuthContext.Provider>

@@ -1,24 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { customerApi, ApiError } from "@/lib/customer-api";
+import { api, ApiError } from "@/lib/api";
 import { useCustomerAuth } from "@/lib/customer-auth-context";
 import { OrderOut, ORDER_STATUS_LABEL, ORDER_TYPE_LABEL } from "@/lib/types";
-import { Tab } from "./Header";
+import AccountPanel from "./AccountPanel";
 
 const STAGES = ["pending", "accepted", "cooking", "ready", "completed"];
 
-export default function OrderTracker({
-  initialTrackingId,
-  onNavigate,
-}: {
-  initialTrackingId: string | null;
-  onNavigate?: (t: Tab) => void;
-}) {
-  const { isLoggedIn } = useCustomerAuth();
-  const [trackingInput, setTrackingInput] = useState(initialTrackingId || "");
+export default function OrderTracker({ initialOrderId }: { initialOrderId: string | null }) {
+  const { status: authStatus } = useCustomerAuth();
+  const [trackingInput, setTrackingInput] = useState(initialOrderId || "");
   const [order, setOrder] = useState<OrderOut | null>(null);
-  const [history, setHistory] = useState<OrderOut[]>([]);
+  const [myOrders, setMyOrders] = useState<OrderOut[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -26,7 +20,7 @@ export default function OrderTracker({
     setLoading(true);
     setError(null);
     try {
-      const o = await customerApi.trackOrder(trackingId);
+      const o = await api.trackOrder(trackingId);
       setOrder(o);
     } catch (e) {
       setOrder(null);
@@ -38,19 +32,19 @@ export default function OrderTracker({
 
   const loadHistory = async () => {
     try {
-      const orders = await customerApi.myOrders();
-      setHistory(orders);
+      const orders = await api.getMyOrders();
+      setMyOrders(orders);
     } catch {
-      // ignore — history is a convenience, not critical path
+      // non-fatal — the search box still works even if history fails to load
     }
   };
 
   useEffect(() => {
-    if (!isLoggedIn) return;
-    if (initialTrackingId) fetchOrder(initialTrackingId);
+    if (authStatus !== "authed") return;
+    if (initialOrderId) fetchOrder(initialOrderId);
     loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialTrackingId, isLoggedIn]);
+  }, [authStatus, initialOrderId]);
 
   // Poll every 8s while an order is loaded and not in a terminal state.
   useEffect(() => {
@@ -60,28 +54,18 @@ export default function OrderTracker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.tracking_id, order?.status]);
 
-  const stageIndex = order ? STAGES.indexOf(order.status) : -1;
-
-  if (!isLoggedIn) {
+  if (authStatus !== "authed") {
     return (
       <div className="max-w-xl">
-        <div className="border border-saffron/40 bg-saffron/10 rounded-card p-4 text-sm">
-          <p className="font-medium">Log in to track your orders</p>
-          <p className="text-clay mt-1">
-            Order tracking is tied to your account so no one else can see your orders.
-          </p>
-          {onNavigate && (
-            <button
-              onClick={() => onNavigate("account")}
-              className="mt-3 px-4 py-2 rounded-card bg-chili text-paper text-sm font-medium hover:bg-chili/90"
-            >
-              Go to Account
-            </button>
-          )}
-        </div>
+        <p className="text-sm text-clay mb-3">
+          Log in to track your orders — this keeps your orders private to your account.
+        </p>
+        <AccountPanel />
       </div>
     );
   }
+
+  const stageIndex = order ? STAGES.indexOf(order.status) : -1;
 
   return (
     <div className="max-w-xl">
@@ -89,7 +73,7 @@ export default function OrderTracker({
         <input
           value={trackingInput}
           onChange={(e) => setTrackingInput(e.target.value)}
-          placeholder="Tracking ID (e.g. 482913)"
+          placeholder="Tracking ID (e.g. 384210)"
           className="flex-1 border border-clay/30 rounded-card px-3 py-2 bg-white/60"
         />
         <button
@@ -116,8 +100,6 @@ export default function OrderTracker({
 
           {order.status === "rejected" ? (
             <p className="mt-4 text-chili font-medium">This order was rejected.</p>
-          ) : order.status === "lost" ? (
-            <p className="mt-4 text-chili font-medium">This order could not be completed.</p>
           ) : (
             <div className="mt-5 flex items-center">
               {STAGES.map((s, i) => (
@@ -153,26 +135,24 @@ export default function OrderTracker({
         </div>
       )}
 
-      {history.length > 0 && (
+      {myOrders.length > 0 && (
         <div className="mt-8">
-          <h4 className="font-display text-lg mb-2">Your past orders</h4>
+          <p className="font-mono text-xs uppercase tracking-[0.15em] text-clay/70 mb-3">
+            Your recent orders
+          </p>
           <div className="space-y-2">
-            {history.map((o) => (
+            {myOrders.map((o) => (
               <button
-                key={o.tracking_id}
+                key={o.id}
                 onClick={() => {
                   setTrackingInput(o.tracking_id);
                   fetchOrder(o.tracking_id);
                 }}
-                className="w-full text-left border border-clay/20 rounded-card px-3 py-2 text-sm flex items-center justify-between hover:border-clay/40"
+                className="w-full flex items-center justify-between border border-clay/20 rounded-card px-3 py-2 text-sm hover:bg-clay/5"
               >
-                <span>
-                  #{o.tracking_id} · {ORDER_TYPE_LABEL[o.order_type] || o.order_type}
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="text-clay">{ORDER_STATUS_LABEL[o.status] || o.status}</span>
-                  <span className="font-mono text-chili">₹{o.amount.toFixed(0)}</span>
-                </span>
+                <span className="font-mono">#{o.tracking_id}</span>
+                <span className="text-clay">{ORDER_STATUS_LABEL[o.status] || o.status}</span>
+                <span className="font-mono text-chili">₹{o.amount.toFixed(0)}</span>
               </button>
             ))}
           </div>

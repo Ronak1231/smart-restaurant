@@ -2,39 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart-context";
-import { customerApi, ApiError } from "@/lib/customer-api";
 import { useCustomerAuth } from "@/lib/customer-auth-context";
+import { api, ApiError } from "@/lib/api";
 import { Tab } from "./Header";
+import AccountPanel from "./AccountPanel";
 
-export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (trackingId: string, goTo: Tab) => void }) {
+export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (orderId: string, goTo: Tab) => void }) {
   const { lines, setQty, removeItem, setInstructions, clear, total } = useCart();
-  const { customer, isLoggedIn } = useCustomerAuth();
+  const { customer, status: authStatus } = useCustomerAuth();
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
   const [tableOrAddress, setTableOrAddress] = useState("");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Prefill the delivery address from the account once we know who's logged in.
+  // Prefill the delivery address from the account once we know who's ordering.
   useEffect(() => {
-    if (customer?.address && !tableOrAddress) {
+    if (customer?.address && orderType === "delivery" && !tableOrAddress) {
       setTableOrAddress(customer.address);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customer]);
+  }, [customer, orderType]);
 
   const checkout = async () => {
     setError(null);
-    if (!isLoggedIn) {
-      setError("Please log in to place an order.");
-      return;
-    }
     if (orderType === "delivery" && !tableOrAddress.trim()) {
       setError("Please enter a delivery address.");
       return;
     }
     setPlacing(true);
     try {
-      const order = await customerApi.placeOrder({
+      const order = await api.placeOrder({
         table_or_address: tableOrAddress,
         order_type: orderType,
         items: lines.map((l) => ({
@@ -57,6 +54,35 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (trackingI
       <div className="text-center py-16">
         <p className="font-display text-xl">Your cart is empty.</p>
         <p className="text-clay text-sm mt-2">Add something from the menu or try the AI pick.</p>
+      </div>
+    );
+  }
+
+  // Checking out requires an account, since orders are tied to it - this is
+  // what keeps one customer from ever seeing another's order.
+  if (authStatus !== "authed") {
+    return (
+      <div className="grid md:grid-cols-[1fr_320px] gap-8">
+        <div className="space-y-3">
+          {lines.map((l) => (
+            <div key={l.food.id} className="border border-clay/20 rounded-card p-3 flex gap-3">
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <p className="font-medium">{l.food.name}</p>
+                  <span className="font-mono text-sm text-chili">
+                    ₹{(l.food.price * l.qty).toFixed(0)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <p className="text-sm text-clay mb-3">
+            Log in or create an account to place this order.
+          </p>
+          <AccountPanel />
+        </div>
       </div>
     );
   }
@@ -115,52 +141,39 @@ export default function CartPanel({ onOrderPlaced }: { onOrderPlaced: (trackingI
           <span className="text-sm text-clay">Total</span>
           <span className="font-mono text-xl text-chili">₹{total.toFixed(0)}</span>
         </div>
-
-        {!isLoggedIn ? (
-          <div className="border border-saffron/40 bg-saffron/10 rounded-card p-3 text-sm">
-            <p className="font-medium">Log in to check out</p>
-            <p className="text-clay mt-1">
-              Head to the Account tab to log in or register — we&apos;ll bring you right back here.
-            </p>
-          </div>
-        ) : (
-          <>
-            {customer && (
-              <p className="text-xs text-clay mb-2">
-                Ordering as <span className="font-medium text-ink">{customer.name}</span> · {customer.phone}
-              </p>
-            )}
-            <div className="space-y-2">
-              <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm">
-                {(["pickup", "delivery"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setOrderType(t)}
-                    className={`flex-1 py-2 font-medium capitalize transition-colors ${
-                      orderType === t
-                        ? "bg-chili text-paper"
-                        : "bg-white/60 text-clay hover:text-ink"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <input
-                placeholder={orderType === "delivery" ? "Delivery address" : "Table number (optional)"}
-                value={tableOrAddress}
-                onChange={(e) => setTableOrAddress(e.target.value)}
-                className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
-              />
-            </div>
-          </>
+        {customer && (
+          <p className="text-xs text-clay mb-2">
+            Ordering as <span className="font-medium text-ink">{customer.name}</span>
+          </p>
         )}
-
+        <div className="space-y-2">
+          <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm">
+            {(["pickup", "delivery"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setOrderType(t)}
+                className={`flex-1 py-2 font-medium capitalize transition-colors ${
+                  orderType === t
+                    ? "bg-chili text-paper"
+                    : "bg-white/60 text-clay hover:text-ink"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <input
+            placeholder={orderType === "delivery" ? "Delivery address" : "Table number (optional)"}
+            value={tableOrAddress}
+            onChange={(e) => setTableOrAddress(e.target.value)}
+            className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
+          />
+        </div>
         {error && <p className="text-chili text-xs mt-2">{error}</p>}
         <button
           onClick={checkout}
-          disabled={placing || !isLoggedIn}
+          disabled={placing}
           className="mt-3 w-full py-2.5 rounded-card bg-chili text-paper font-medium hover:bg-chili/90 disabled:opacity-50"
         >
           {placing ? "Placing order…" : "Place order"}

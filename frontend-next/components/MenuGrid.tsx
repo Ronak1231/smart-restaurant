@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, onWaking } from "@/lib/api";
 import { Food } from "@/lib/types";
 import { useCart } from "@/lib/cart-context";
 import FoodCard from "./FoodCard";
@@ -9,15 +9,19 @@ import FoodCard from "./FoodCard";
 export default function MenuGrid() {
   const [foods, setFoods] = useState<Food[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [waking, setWaking] = useState(false);
   const [category, setCategory] = useState<string>("all");
   const [vegOnly, setVegOnly] = useState(false);
   const { addItem } = useCart();
 
   useEffect(() => {
+    const unsubscribe = onWaking(() => setWaking(true));
     api
       .getMenu()
       .then(setFoods)
-      .catch((e: ApiError) => setError(e.message || "Could not reach the kitchen."));
+      .catch((e: ApiError) => setError(e.message || "Could not reach the kitchen."))
+      .finally(() => setWaking(false));
+    return unsubscribe;
   }, []);
 
   const categories = useMemo(() => {
@@ -33,6 +37,17 @@ export default function MenuGrid() {
         (!vegOnly || f.veg)
     );
   }, [foods, category, vegOnly]);
+
+  if (waking && !error) {
+    return (
+      <div className="text-center py-16">
+        <p className="font-display text-xl">Waking up the kitchen…</p>
+        <p className="text-clay text-sm mt-2">
+          The server's been idle and is starting back up — this can take up to a minute.
+        </p>
+      </div>
+    );
+  }
 
   if (error) {
     return (

@@ -2,38 +2,43 @@
 
 import { useState } from "react";
 import { useCustomerAuth, ApiError } from "@/lib/customer-auth-context";
-import { Tab } from "./Header";
 
-export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => void }) {
-  const { customer, isLoggedIn, login, register, logout } = useCustomerAuth();
+export default function AccountPanel() {
+  const { customer, status, register, login, logout } = useCustomerAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // login fields
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
   // register fields
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [regEmail, setRegEmail] = useState("");
+  const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
-  const [regPassword, setRegPassword] = useState("");
+  const [password, setPassword] = useState("");
 
-  if (isLoggedIn && customer) {
+  // login fields
+  const [identifier, setIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+
+  if (status === "checking") {
+    return <p className="text-clay text-sm">Checking your account…</p>;
+  }
+
+  if (status === "authed" && customer) {
     return (
-      <div className="max-w-md">
-        <h2 className="font-display text-2xl mb-4">Your account</h2>
-        <div className="border border-clay/20 rounded-card p-5 space-y-1.5">
-          <p className="font-medium">{customer.name}</p>
-          <p className="text-sm text-clay">{customer.email}</p>
-          <p className="text-sm text-clay">{customer.phone}</p>
-          {customer.address && <p className="text-sm text-clay">{customer.address}</p>}
+      <div className="max-w-md border border-clay/20 rounded-card p-5">
+        <p className="font-mono text-xs tracking-[0.15em] text-saffron uppercase">
+          Signed in
+        </p>
+        <h2 className="font-display text-2xl mt-1">{customer.name}</h2>
+        <div className="mt-3 space-y-1 text-sm text-clay">
+          <p>{customer.phone}</p>
+          {customer.email && <p>{customer.email}</p>}
+          {customer.address && <p>{customer.address}</p>}
         </div>
         <button
           onClick={logout}
-          className="mt-4 px-4 py-2 rounded-card border border-clay/30 text-sm font-medium hover:bg-clay/10"
+          className="mt-4 text-sm font-medium text-chili hover:underline"
         >
           Log out
         </button>
@@ -41,43 +46,19 @@ export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => vo
     );
   }
 
-  const submitLogin = async () => {
-    setError(null);
-    if (!email.trim() || !password) {
-      setError("Enter your email and password.");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await login(email.trim(), password);
-      onLoggedIn?.("cart");
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not log in.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const submitRegister = async () => {
     setError(null);
-    if (!name.trim() || !phone.trim() || !regEmail.trim() || !regPassword) {
+    if (!name.trim() || !phone.trim() || !email.trim() || !password.trim()) {
       setError("Name, phone, email and password are required.");
       return;
     }
-    if (regPassword.length < 6) {
+    if (password.length < 6) {
       setError("Password should be at least 6 characters.");
       return;
     }
     setSubmitting(true);
     try {
-      await register({
-        name: name.trim(),
-        phone: phone.trim(),
-        email: regEmail.trim(),
-        address: address.trim(),
-        password: regPassword,
-      });
-      onLoggedIn?.("cart");
+      await register({ name, phone, email, address, password });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not create your account.");
     } finally {
@@ -85,9 +66,25 @@ export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => vo
     }
   };
 
+  const submitLogin = async () => {
+    setError(null);
+    if (!identifier.trim() || !loginPassword.trim()) {
+      setError("Enter your phone/email and password.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await login({ identifier, password: loginPassword });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not log you in.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="max-w-md">
-      <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm mb-5 w-fit">
+      <div className="flex border border-clay/30 rounded-card overflow-hidden text-sm mb-5">
         {(["login", "register"] as const).map((m) => (
           <button
             key={m}
@@ -95,11 +92,11 @@ export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => vo
               setMode(m);
               setError(null);
             }}
-            className={`px-4 py-2 font-medium capitalize transition-colors ${
+            className={`flex-1 py-2.5 font-medium capitalize transition-colors ${
               mode === m ? "bg-chili text-paper" : "bg-white/60 text-clay hover:text-ink"
             }`}
           >
-            {m === "login" ? "Log in" : "Register"}
+            {m === "login" ? "Log in" : "Create account"}
           </button>
         ))}
       </div>
@@ -107,17 +104,16 @@ export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => vo
       {mode === "login" ? (
         <div className="space-y-2">
           <input
-            placeholder="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Phone or email"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           <input
-            placeholder="Password"
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           {error && <p className="text-chili text-xs">{error}</p>}
@@ -144,23 +140,23 @@ export default function Account({ onLoggedIn }: { onLoggedIn?: (goTo: Tab) => vo
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           <input
-            placeholder="Email"
             type="email"
-            value={regEmail}
-            onChange={(e) => setRegEmail(e.target.value)}
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           <input
-            placeholder="Address (for delivery orders)"
+            placeholder="Delivery address (optional)"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           <input
-            placeholder="Password"
             type="password"
-            value={regPassword}
-            onChange={(e) => setRegPassword(e.target.value)}
+            placeholder="Password (min. 6 characters)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             className="w-full border border-clay/30 rounded-card px-3 py-2 text-sm bg-white/60"
           />
           {error && <p className="text-chili text-xs">{error}</p>}

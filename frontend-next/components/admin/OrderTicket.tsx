@@ -40,12 +40,7 @@ export default function OrderTicket({
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
-            <p className="font-mono text-base font-semibold">#{order.id}</p>
-            {order.tracking_id && (
-              <span className="font-mono text-[11px] text-clay" title="Customer tracking ID">
-                (track: {order.tracking_id})
-              </span>
-            )}
+            <p className="font-mono text-base font-semibold">#{order.tracking_id || order.id}</p>
             <span
               className={`text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded ${
                 order.order_type === "delivery"

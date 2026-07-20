@@ -21,7 +21,7 @@ export default function Header({
   onChange: (t: Tab) => void;
 }) {
   const { count } = useCart();
-  const { customer, isLoggedIn } = useCustomerAuth();
+  const { customer, status } = useCustomerAuth();
 
   return (
     <header className="bg-ink text-paper">
@@ -36,23 +36,22 @@ export default function Header({
             your order move from wok to window.
           </p>
         </div>
-        {isLoggedIn && customer && (
+        {status === "authed" && customer && (
           <button
             onClick={() => onChange("account")}
-            className="hidden sm:block shrink-0 text-right text-sm text-paper/70 hover:text-paper"
+            className="hidden sm:block text-right shrink-0 hover:opacity-80"
           >
-            Signed in as
-            <br />
-            <span className="font-medium text-paper">{customer.name}</span>
+            <p className="text-xs text-paper/50">Signed in as</p>
+            <p className="font-mono text-sm text-saffron">{customer.name}</p>
           </button>
         )}
       </div>
-      <nav className="max-w-5xl mx-auto px-6 flex gap-1 border-t border-paper/10">
+      <nav className="max-w-5xl mx-auto px-6 flex gap-1 border-t border-paper/10 overflow-x-auto">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => onChange(t.id)}
-            className={`relative px-4 py-3 text-sm font-medium transition-colors ${
+            className={`relative shrink-0 px-4 py-3 text-sm font-medium transition-colors ${
               active === t.id
                 ? "text-saffron"
                 : "text-paper/60 hover:text-paper"
@@ -64,8 +63,8 @@ export default function Header({
                 {count}
               </span>
             )}
-            {t.id === "account" && isLoggedIn && (
-              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-saffron align-middle" />
+            {t.id === "account" && status === "authed" && (
+              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-sage align-middle" />
             )}
             {active === t.id && (
               <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-saffron" />

@@ -40,23 +40,6 @@ export interface OrderOut {
   customer_phone: string;
 }
 
-// ---------- Customer account ----------
-export interface CustomerOut {
-  id: number;
-  name: string;
-  phone: string;
-  email: string;
-  address: string;
-}
-
-export interface CustomerRegisterInput {
-  name: string;
-  phone: string;
-  email: string;
-  address: string;
-  password: string;
-}
-
 export const ORDER_TYPE_LABEL: Record<string, string> = {
   pickup: "Pickup",
   delivery: "Delivery",
@@ -143,6 +126,34 @@ export interface FoodInput {
   description: string;
   image_url: string;
   in_stock: boolean;
+}
+
+// ---------- Customer accounts ----------
+export interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+  email?: string | null;
+  address: string;
+}
+
+export interface CustomerRegisterPayload {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  password: string;
+}
+
+export interface CustomerLoginPayload {
+  identifier: string; // phone or email
+  password: string;
+}
+
+export interface CustomerToken {
+  access_token: string;
+  token_type: string;
+  customer: Customer;
 }
 
 export const KITCHEN_STATUSES = [
