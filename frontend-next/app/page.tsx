@@ -5,6 +5,8 @@ import SiteFooter from "@/components/SiteFooter";
 import BranchesSection from "@/components/BranchesSection";
 import FaqAccordion from "@/components/FaqAccordion";
 import ContactForm from "@/components/ContactForm";
+import Reveal from "@/components/Reveal";
+import AnimatedStat from "@/components/AnimatedStat";
 import { TESTIMONIALS } from "@/lib/testimonials";
 
 const STATS = [
@@ -66,7 +68,13 @@ export default function HomePage() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="relative bg-ink text-paper overflow-hidden">
+        <section className="relative bg-gradient-hero text-paper overflow-hidden">
+          {/* floating accent blobs */}
+          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-saffron/10 blur-3xl animate-float pointer-events-none" />
+          <div
+            className="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-sage/20 blur-3xl animate-float pointer-events-none"
+            style={{ animationDelay: "1.5s" }}
+          />
           <div
             className="absolute inset-0 opacity-[0.06] pointer-events-none"
             style={{
@@ -76,37 +84,46 @@ export default function HomePage() {
             }}
           />
           <div className="max-w-6xl mx-auto px-6 py-24 md:py-32 relative">
-            <p className="font-mono text-xs tracking-[0.25em] uppercase text-saffron mb-4">
+            <p className="font-mono text-xs tracking-[0.25em] uppercase text-saffron mb-4 animate-fade-in">
               Demo build &middot; inspired by Pune&apos;s pure-veg restaurants
             </p>
-            <h1 className="font-display text-5xl md:text-7xl max-w-3xl leading-[1.05]">
+            <h1 className="font-display text-5xl md:text-7xl max-w-3xl leading-[1.05] animate-fade-up">
               Pure Vegetarian.
               <br /> Rooted in Tradition.
             </h1>
-            <p className="text-paper/70 mt-6 max-w-xl text-lg">
+            <p
+              className="text-paper/70 mt-6 max-w-xl text-lg animate-fade-up"
+              style={{ animationDelay: "120ms" }}
+            >
               Experience authentic vegetarian cuisine, crafted with care and
               served with warmth &mdash; across 5 branches in Pune.
             </p>
-            <div className="flex flex-wrap gap-4 mt-8">
+            <div
+              className="flex flex-wrap gap-4 mt-8 animate-fade-up"
+              style={{ animationDelay: "220ms" }}
+            >
               <Link
                 href="/menu"
-                className="inline-flex items-center gap-2 rounded-card bg-saffron text-ink font-semibold px-6 py-3 hover:bg-saffron/90 transition-colors"
+                className="inline-flex items-center gap-2 rounded-card bg-gradient-saffron text-ink font-semibold px-6 py-3 shadow-glow hover:brightness-105 hover:-translate-y-0.5 transition-all duration-300"
               >
                 View Menu <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/order"
-                className="inline-flex items-center gap-2 rounded-card border border-paper/30 text-paper font-semibold px-6 py-3 hover:bg-paper/10 transition-colors"
+                className="inline-flex items-center gap-2 rounded-card glass-dark text-paper font-semibold px-6 py-3 hover:bg-paper/10 hover:-translate-y-0.5 transition-all duration-300"
               >
                 Order Now
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mt-16 max-w-2xl">
-              {STATS.map((s) => (
-                <div key={s.label}>
-                  <p className="font-display text-3xl md:text-4xl text-saffron">{s.value}</p>
-                  <p className="text-paper/60 text-sm mt-1">{s.label}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-16 max-w-2xl">
+              {STATS.map((s, i) => (
+                <div
+                  key={s.label}
+                  className="glass-dark rounded-glass p-4 hover-lift animate-fade-up"
+                  style={{ animationDelay: `${300 + i * 100}ms` }}
+                >
+                  <AnimatedStat value={s.value} label={s.label} />
                 </div>
               ))}
             </div>
@@ -115,7 +132,7 @@ export default function HomePage() {
 
         {/* Our story */}
         <section className="max-w-6xl mx-auto px-6 py-20">
-          <div className="max-w-2xl">
+          <Reveal className="max-w-2xl">
             <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3">
               Our Story
             </p>
@@ -129,15 +146,17 @@ export default function HomePage() {
               that nourish body and soul, for everyday dining and life&apos;s
               biggest celebrations.
             </p>
-          </div>
+          </Reveal>
 
           <div className="grid sm:grid-cols-3 gap-6 mt-12">
-            {PILLARS.map((p) => (
-              <div key={p.title} className="border border-clay/20 rounded-card p-6 bg-white/40">
-                <p.icon className="w-7 h-7 text-sage" />
-                <h3 className="font-display text-xl mt-4">{p.title}</h3>
-                <p className="text-sm text-ink/70 mt-2 leading-relaxed">{p.body}</p>
-              </div>
+            {PILLARS.map((p, i) => (
+              <Reveal key={p.title} delay={i * 120}>
+                <div className="group relative gradient-border rounded-glass p-6 bg-white/50 glass hover-lift h-full">
+                  <p.icon className="w-7 h-7 text-sage transition-transform duration-300 group-hover:scale-110" />
+                  <h3 className="font-display text-xl mt-4">{p.title}</h3>
+                  <p className="text-sm text-ink/70 mt-2 leading-relaxed">{p.body}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -145,7 +164,7 @@ export default function HomePage() {
         {/* Branches preview */}
         <section className="bg-white/40 border-y border-clay/10">
           <div className="max-w-6xl mx-auto px-6 py-20">
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <Reveal className="flex flex-wrap items-end justify-between gap-4 mb-10">
               <div>
                 <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3">
                   Our Branches
@@ -154,34 +173,40 @@ export default function HomePage() {
               </div>
               <Link
                 href="/branches"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-clay hover:text-ink"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-clay hover:text-ink hover:gap-2.5 transition-all"
               >
                 View all branches <ArrowRight className="w-4 h-4" />
               </Link>
-            </div>
-            <BranchesSection limit={3} />
+            </Reveal>
+            <Reveal delay={100}>
+              <BranchesSection limit={3} />
+            </Reveal>
           </div>
         </section>
 
         {/* Testimonials */}
         <section className="max-w-6xl mx-auto px-6 py-20">
-          <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3 text-center">
-            What Our Customers Say
-          </p>
-          <h2 className="font-display text-3xl md:text-4xl text-center mb-12">
-            Honest experiences of taste and hospitality
-          </h2>
+          <Reveal className="text-center">
+            <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3">
+              What Our Customers Say
+            </p>
+            <h2 className="font-display text-3xl md:text-4xl mb-12">
+              Honest experiences of taste and hospitality
+            </h2>
+          </Reveal>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {TESTIMONIALS.map((t) => (
-              <div key={t.name} className="border border-clay/20 rounded-card p-6 bg-white/40">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="w-9 h-9 rounded-full bg-sage/20 text-sage font-mono text-sm flex items-center justify-center">
-                    {t.initials}
-                  </span>
-                  <p className="font-medium text-sm">{t.name}</p>
+            {TESTIMONIALS.map((t, i) => (
+              <Reveal key={t.name} delay={(i % 3) * 120}>
+                <div className="gradient-border rounded-glass p-6 bg-white/50 glass hover-lift h-full">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="w-9 h-9 rounded-full bg-gradient-sage text-paper font-mono text-sm flex items-center justify-center">
+                      {t.initials}
+                    </span>
+                    <p className="font-medium text-sm">{t.name}</p>
+                  </div>
+                  <p className="text-sm text-ink/70 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
                 </div>
-                <p className="text-sm text-ink/70 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -189,25 +214,31 @@ export default function HomePage() {
         {/* FAQ */}
         <section className="bg-white/40 border-y border-clay/10">
           <div className="max-w-4xl mx-auto px-6 py-20">
-            <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3 text-center">
-              Frequently Asked Questions
-            </p>
-            <h2 className="font-display text-3xl md:text-4xl text-center mb-10">
-              Common questions, answered
-            </h2>
-            <FaqAccordion items={FAQS} />
+            <Reveal className="text-center">
+              <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3">
+                Frequently Asked Questions
+              </p>
+              <h2 className="font-display text-3xl md:text-4xl mb-10">
+                Common questions, answered
+              </h2>
+            </Reveal>
+            <Reveal delay={100}>
+              <FaqAccordion items={FAQS} />
+            </Reveal>
           </div>
         </section>
 
         {/* Contact teaser */}
         <section className="max-w-4xl mx-auto px-6 py-20">
-          <div className="text-center mb-10">
+          <Reveal className="text-center mb-10">
             <p className="font-mono text-xs tracking-[0.2em] uppercase text-sage mb-3">
               Get In Touch
             </p>
             <h2 className="font-display text-3xl md:text-4xl">Send us a message</h2>
-          </div>
-          <ContactForm />
+          </Reveal>
+          <Reveal delay={100}>
+            <ContactForm />
+          </Reveal>
         </section>
       </main>
       <SiteFooter />
