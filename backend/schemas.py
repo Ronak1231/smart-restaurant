@@ -160,6 +160,69 @@ class UserCreate(BaseModel):
     role: str = "staff"  # "admin" | "staff"
 
 
+# ---------- Branches ----------
+class BranchOut(BaseModel):
+    id: int
+    name: str
+    area_label: str
+    address: str
+    phone_primary: str
+    phone_secondary: str
+    hours: str
+    is_main_branch: bool
+
+    class Config:
+        from_attributes = True
+
+
+# ---------- Contact ----------
+class ContactMessageIn(BaseModel):
+    name: str
+    email: str = ""
+    phone: str = ""
+    message: str
+
+
+class ContactMessageOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    phone: str
+    message: str
+    created_time: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ---------- Banquet inquiries ----------
+class BanquetInquiryIn(BaseModel):
+    name: str
+    phone: str
+    email: str = ""
+    event_type: str = ""
+    guest_count: int = 0
+    preferred_date: str = ""
+    branch_preference: str = ""
+    message: str = ""
+
+
+class BanquetInquiryOut(BaseModel):
+    id: int
+    name: str
+    phone: str
+    email: str
+    event_type: str
+    guest_count: int
+    preferred_date: str
+    branch_preference: str
+    message: str
+    created_time: datetime
+
+    class Config:
+        from_attributes = True
+
+
 # ---------- Analytics ----------
 class DashboardStats(BaseModel):
     date: str

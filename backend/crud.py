@@ -320,3 +320,47 @@ def get_revenue_stats(db: Session, start_date: date, end_date: date) -> schemas.
         revenue_by_type=revenue_by_type,
         orders=[order_to_out(o, db) for o in orders],
     )
+
+
+# ---------- Branches ----------
+def get_branches(db: Session):
+    return db.query(models.Branch).order_by(models.Branch.display_order.asc()).all()
+
+
+# ---------- Contact ----------
+def create_contact_message(db: Session, payload: schemas.ContactMessageIn):
+    msg = models.ContactMessage(
+        name=payload.name.strip(),
+        email=payload.email.strip(),
+        phone=payload.phone.strip(),
+        message=payload.message.strip(),
+    )
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+    return msg
+
+
+def get_contact_messages(db: Session):
+    return (
+        db.query(models.ContactMessage)
+        .order_by(models.ContactMessage.created_time.desc())
+        .all()
+    )
+
+
+# ---------- Banquet inquiries ----------
+def create_banquet_inquiry(db: Session, payload: schemas.BanquetInquiryIn):
+    inquiry = models.BanquetInquiry(**payload.model_dump())
+    db.add(inquiry)
+    db.commit()
+    db.refresh(inquiry)
+    return inquiry
+
+
+def get_banquet_inquiries(db: Session):
+    return (
+        db.query(models.BanquetInquiry)
+        .order_by(models.BanquetInquiry.created_time.desc())
+        .all()
+    )

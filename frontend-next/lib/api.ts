@@ -7,6 +7,9 @@ import {
   CustomerRegisterPayload,
   CustomerLoginPayload,
   CustomerToken,
+  Branch,
+  ContactPayload,
+  BanquetInquiryPayload,
 } from "./types";
 
 // Baked in at build time. Set NEXT_PUBLIC_API_BASE_URL before `next build`
@@ -166,6 +169,21 @@ export const api = {
   trackOrder: (trackingId: string) => authedRequest<OrderOut>(`/order/${trackingId}`),
 
   getMyOrders: () => authedRequest<OrderOut[]>("/my/orders"),
+
+  // ---- Public site content ----
+  getBranches: () => request<Branch[]>("/branches"),
+
+  submitContact: (payload: ContactPayload) =>
+    request<{ id: number }>("/contact", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  submitBanquetInquiry: (payload: BanquetInquiryPayload) =>
+    request<{ id: number }>("/banquet-inquiry", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export { ApiError };

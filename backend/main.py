@@ -42,6 +42,25 @@ def get_menu(db: Session = Depends(get_db)):
     return crud.get_menu(db, only_in_stock=True)
 
 
+@app.get("/branches", response_model=List[schemas.BranchOut])
+def get_branches(db: Session = Depends(get_db)):
+    return crud.get_branches(db)
+
+
+@app.post("/contact", response_model=schemas.ContactMessageOut)
+def submit_contact(payload: schemas.ContactMessageIn, db: Session = Depends(get_db)):
+    if not payload.name.strip() or not payload.message.strip():
+        raise HTTPException(status_code=400, detail="Name and message are required")
+    return crud.create_contact_message(db, payload)
+
+
+@app.post("/banquet-inquiry", response_model=schemas.BanquetInquiryOut)
+def submit_banquet_inquiry(payload: schemas.BanquetInquiryIn, db: Session = Depends(get_db)):
+    if not payload.name.strip() or not payload.phone.strip():
+        raise HTTPException(status_code=400, detail="Name and phone are required")
+    return crud.create_banquet_inquiry(db, payload)
+
+
 @app.post("/recommend", response_model=schemas.RecommendResponse)
 def recommend(prefs: schemas.RecommendRequest, db: Session = Depends(get_db)):
     picks, cost = get_recommendations(db, prefs)
@@ -271,6 +290,22 @@ def admin_revenue(
     if end < start:
         raise HTTPException(status_code=400, detail="end_date must not be before start_date")
     return crud.get_revenue_stats(db, start_date=start, end_date=end)
+
+
+@app.get("/admin/contact-messages", response_model=List[schemas.ContactMessageOut])
+def admin_contact_messages(
+    db: Session = Depends(get_db),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
+):
+    return crud.get_contact_messages(db)
+
+
+@app.get("/admin/banquet-inquiries", response_model=List[schemas.BanquetInquiryOut])
+def admin_banquet_inquiries(
+    db: Session = Depends(get_db),
+    _admin: auth.CurrentUser = Depends(auth.require_admin),
+):
+    return crud.get_banquet_inquiries(db)
 
 
 @app.post("/admin/menu", response_model=schemas.FoodOut)

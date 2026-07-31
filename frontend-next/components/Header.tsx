@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
 import { useCustomerAuth } from "@/lib/customer-auth-context";
 
@@ -28,9 +29,13 @@ export default function Header({
       <div className="max-w-5xl mx-auto px-6 pt-10 pb-6 flex items-start justify-between gap-4">
         <div>
           <p className="font-mono text-xs tracking-[0.2em] text-saffron uppercase">
-            Est. today, seats reserved for you
+            100% pure vegetarian
           </p>
-          <h1 className="font-display text-5xl md:text-6xl mt-2">Tandoor &amp; Table</h1>
+          <Link href="/">
+            <h1 className="font-display text-5xl md:text-6xl mt-2 hover:opacity-90">
+              Tandoor &amp; Table
+            </h1>
+          </Link>
           <p className="text-paper/70 mt-2 max-w-md">
             Browse the menu, let the kitchen&apos;s AI pick your plate, and watch
             your order move from wok to window.

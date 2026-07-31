@@ -119,3 +119,45 @@ class RecommendationHistory(Base):
     answers = Column(Text)             # JSON string of the quiz answers
     recommended_food = Column(Text)    # JSON string of recommended food ids
     created_time = Column(DateTime, default=datetime.utcnow)
+
+
+class Branch(Base):
+    """A physical restaurant location, shown on the Branches page and in
+    the home-page branch preview. Purely informational -- not tied to
+    ordering/inventory."""
+    __tablename__ = "branches"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)             # e.g. "Kharadi"
+    area_label = Column(String, default="")            # e.g. "East Pune"
+    address = Column(Text, default="")
+    phone_primary = Column(String, default="")
+    phone_secondary = Column(String, default="")
+    hours = Column(String, default="8:00 AM - 11:00 PM")
+    is_main_branch = Column(Boolean, default=False)
+    display_order = Column(Integer, default=0)
+
+
+class ContactMessage(Base):
+    """A message submitted via the public Contact page form."""
+    __tablename__ = "contact_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    email = Column(String, default="")
+    phone = Column(String, default="")
+    message = Column(Text, nullable=False)
+    created_time = Column(DateTime, default=datetime.utcnow)
+
+
+class BanquetInquiry(Base):
+    """A banquet-hall booking inquiry submitted via the Banquet page form."""
+    __tablename__ = "banquet_inquiries"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    phone = Column(String, nullable=False)
+    email = Column(String, default="")
+    event_type = Column(String, default="")     # e.g. Birthday, Wedding, Corporate
+    guest_count = Column(Integer, default=0)
+    preferred_date = Column(String, default="")  # free-text date, kept simple
+    branch_preference = Column(String, default="")
+    message = Column(Text, default="")
+    created_time = Column(DateTime, default=datetime.utcnow)

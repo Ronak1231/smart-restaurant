@@ -40,6 +40,35 @@ export interface OrderOut {
   customer_phone: string;
 }
 
+export interface Branch {
+  id: number;
+  name: string;
+  area_label: string;
+  address: string;
+  phone_primary: string;
+  phone_secondary: string;
+  hours: string;
+  is_main_branch: boolean;
+}
+
+export interface ContactPayload {
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+}
+
+export interface BanquetInquiryPayload {
+  name: string;
+  phone: string;
+  email: string;
+  event_type: string;
+  guest_count: number;
+  preferred_date: string;
+  branch_preference: string;
+  message: string;
+}
+
 export const ORDER_TYPE_LABEL: Record<string, string> = {
   pickup: "Pickup",
   delivery: "Delivery",
