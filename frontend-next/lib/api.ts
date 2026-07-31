@@ -103,7 +103,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = body.detail || detail;
+      if (typeof body.detail === "string") {
+        detail = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        // FastAPI validation errors: detail is a list of {loc, msg, type}
+        detail = body.detail.map((d: any) => d.msg).filter(Boolean).join("; ") || detail;
+      } else if (body.detail) {
+        detail = JSON.stringify(body.detail);
+      }
     } catch {
       // response wasn't JSON — keep statusText
     }
@@ -146,9 +153,13 @@ export const api = {
     }),
 
   login: (payload: CustomerLoginPayload) =>
+    // Backend's schemas.CustomerLogin only has `email` + `password` fields
+    // (see main.py: crud.get_customer_by_email(db, payload.email)). The
+    // login form lets people type a phone OR email into one box as
+    // `identifier`, so translate it to the field name the API expects.
     request<CustomerToken>("/customer/login", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ email: payload.identifier, password: payload.password }),
     }),
 
   me: () => authedRequest<Customer>("/customer/me"),
