@@ -1,0 +1,31 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+restaurant.db
+
+# Node
+frontend-next/node_modules/
+frontend-next/.next/
+frontend-next/out/
+frontend-next/.env.local
+
+# Build artifacts
+build/
+dist/
+.build-venv/
+*.spec.bak
+
+# OS
+.DS_Store
+
+# Backup / local-only folders
+OLD/
+frontend-next.zip
+frontend-next/.env.local
+frontend-next/node_modules/
+frontend-next/.next/
+frontend-next/out/
+
+frontend-next/tsconfig.tsbuildinfo
