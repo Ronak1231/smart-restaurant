@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart-context";
 import { CustomerAuthProvider } from "@/lib/customer-auth-context";
@@ -34,6 +35,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </CustomerAuthProvider>
         </SmoothScroll>
         <div className="grain" aria-hidden />
+        <Script
+          src="https://web-chat-bot-pearl.vercel.app/widget.js"
+          data-key="tk_A3B7nE4NmrrJbEGyncGiV_Hk-qEpCK"
+          data-api="https://web-chatbot-ipyv.onrender.com"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
