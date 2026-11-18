@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="grain" aria-hidden />
         <Script
           src="https://web-chat-bot-pearl.vercel.app/widget.js"
-          data-key="tk_A3B7nE4NmrrJbEGyncGiV_Hk-qEpCK"
+          data-key="tk_HLA3B7nE4NmrrJbEGyncGiV_Hk-qEpCK"
           data-api="https://web-chatbot-ipyv.onrender.com"
           strategy="afterInteractive"
         />
